@@ -1,4 +1,4 @@
-const CACHE = 'snooker-v1';
+const CACHE = 'snooker-v2';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
