@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Snooker Online</title>
+    <style>*{box-sizing:border-box;margin:0;padding:0}html,body{color:#f1f5f9;touch-action:none;-webkit-user-select:none;user-select:none;background:#121619;width:100%;height:100%;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}#app{flex-direction:column;width:100%;height:100%;display:flex}#hud{z-index:10;background:#1b2228;border-bottom:1px solid #2d3748;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;display:flex}#hud .title{font-size:15px;font-weight:700}#hud .actions{gap:8px;display:flex}button{color:#06281e;cursor:pointer;background:#10b981;border:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:600}button.secondary{color:#f1f5f9;background:#334155}button:disabled{opacity:.5;cursor:not-allowed}#canvas-wrap{flex:1;width:100%;height:100%;position:relative;overflow:hidden}canvas{touch-action:none;width:100%;height:100%;display:block}#controls{z-index:10;background:#1b2228;border-top:1px solid #2d3748;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;display:flex}.control-group{flex-direction:column;flex:1;gap:4px;display:flex}.control-group label{color:#94a3b8;justify-content:space-between;font-size:11px;display:flex}input[type=range]{accent-color:#10b981;touch-action:none;width:100%}#spin-pad{touch-action:none;cursor:crosshair;background:radial-gradient(circle at 35% 35%,#fff,#cbd5e1);border:2px solid #475569;border-radius:50%;flex-shrink:0;width:48px;height:48px;position:relative}#spin-dot{pointer-events:none;background:#ef4444;border:1.5px solid #fff;border-radius:50%;width:10px;height:10px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}#btn-shoot{flex-shrink:0;padding:12px 18px;font-size:15px}#debug-panel{z-index:20;background:#0f172aeb;border:1px solid #334155;border-radius:10px;width:240px;max-height:75%;padding:10px;font-size:12px;display:none;position:absolute;top:8px;right:8px;overflow-y:auto}#debug-panel.open{display:block}.debug-row{margin-bottom:8px}.debug-label{color:#cbd5e1;justify-content:space-between;margin-bottom:2px;display:flex}.debug-actions{gap:6px;margin-top:8px;display:flex}.debug-actions button{flex:1;padding:6px 8px;font-size:12px}#scoreboard{background:#0f172a;border-bottom:1px solid #1e293b;justify-content:space-between;align-items:center;gap:8px;padding:6px 14px;font-size:12px;display:flex}.scores{gap:10px;display:flex}.player-score{color:#94a3b8;background:#1e293b;border-radius:6px;padding:2px 8px}.player-score.active{color:#06281e;background:#10b981;font-weight:700}#turn-status{color:#e2e8f0;text-align:right}#lobby{z-index:100;background:#0d1117;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:24px;display:flex;position:fixed;inset:0}#lobby.hidden{display:none}#lobby h1{letter-spacing:1px;font-size:26px;font-weight:800}#lobby p{color:#94a3b8;text-align:center;font-size:13px}#lobby input{color:#f1f5f9;text-align:center;letter-spacing:4px;text-transform:uppercase;background:#1e293b;border:1px solid #334155;border-radius:8px;outline:none;width:160px;padding:10px 14px;font-size:18px;font-weight:700}#lobby .lobby-actions{gap:10px;display:flex}#lobby .lobby-actions button{font-size:14px}#lobby-status{color:#10b981;min-height:20px;font-size:13px}#net-badge{z-index:11;color:#94a3b8;background:#334155;border-radius:6px;padding:2px 8px;font-size:11px;position:absolute;top:8px;left:8px}#net-badge.online{color:#34d399;background:#064e3b}</style>
+    <script type="module" crossorigin src="/Snookers19/assets/index-BIV4_zH6.js"></script>
+  </head>
+  <body>
+    <!-- Lobby overlay -->
+    <div id="lobby">
+      <h1>🎱 Snooker Online</h1>
+      <p>เล่นออนไลน์กับเพื่อน 2–3 คน<br/>ผ่าน Wi-Fi เดียวกันหรือเน็ตมือถือ</p>
+      <button id="btn-local" class="secondary">เล่นคนเดียว / ทดสอบ (offline)</button>
+      <hr style="width:100%;border-color:#1e293b;"/>
+      <p>หรือสร้าง/เข้าร่วมห้องออนไลน์</p>
+      <input id="room-input" maxlength="6" placeholder="ROOM" spellcheck="false" />
+      <div class="lobby-actions">
+        <button id="btn-host">สร้างห้อง (Host)</button>
+        <button id="btn-join" class="secondary">เข้าร่วม (Join)</button>
+      </div>
+      <div id="lobby-status"></div>
+    </div>
+
+    <div id="app">
+      <div id="hud">
+        <div class="title">🎱 Snooker</div>
+        <div class="actions">
+          <button id="btn-debug" class="secondary">จูนฟิสิกส์</button>
+          <button id="btn-zoom" class="secondary">ซูม: ปิด</button>
+          <button id="btn-reset" class="secondary">รีเซ็ต</button>
+        </div>
+      </div>
+      <div id="scoreboard">
+        <div id="net-badge">offline</div>
+        <div class="scores" id="scores-list"></div>
+        <div id="turn-status">ตา P1 • เป้า: แดง</div>
+      </div>
+      <div id="canvas-wrap">
+        <canvas id="table-canvas"></canvas>
+        <div id="debug-panel">
+          <div id="debug-sliders"></div>
+          <div class="debug-actions">
+            <button id="btn-replay-shot">รีเซ็ตช็อตเดิม</button>
+            <button id="btn-debug-defaults" class="secondary">ค่าเริ่มต้น</button>
+          </div>
+        </div>
+      </div>
+      <div id="controls">
+        <div class="control-group">
+          <label>มุมละเอียด <span id="angle-val">90°</span></label>
+          <input id="fine-angle" type="range" min="-15" max="15" step="0.2" value="0" />
+          <label>แรง <span id="power-val">50%</span></label>
+          <input id="power-slider" type="range" min="5" max="100" step="1" value="50" />
+        </div>
+        <div id="spin-pad" title="จุดกระทบลูกขาว (สปิน)">
+          <div id="spin-dot"></div>
+        </div>
+        <button id="btn-shoot">แทง!</button>
+      </div>
+    </div>
+    <link rel="manifest" href="/Snookers19/manifest.json" />
+    <meta name="theme-color" content="#0f6b3a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </body>
+</html>
