@@ -219,14 +219,15 @@ export function createRenderer3D(container, config) {
       pts.needsUpdate = true;
       aimLine.computeLineDistances();
 
-      character.group.visible = true;
+      // แสดงตัวละครเฉพาะมุมมองที่ไม่ได้ซูมเข้าใกล้ลูกขาว (orbit / top)
+      character.group.visible = cameraMode !== 'aim';
       character.update(cPos.x, cPos.z, theta, true);
     } else {
       cueStick.visible = false;
       aimLine.visible = false;
       if (cueBall) {
         const cPos = to3D(cueBall.x, cueBall.y);
-        character.group.visible = true;
+        character.group.visible = cameraMode !== 'aim';
         character.update(cPos.x, cPos.z, theta, false);
       }
     }
@@ -234,10 +235,10 @@ export function createRenderer3D(container, config) {
     // อัปเดตมุมกล้อง 3 มิติ
     if (cameraMode === 'aim' && cueBall) {
       const cPos = to3D(cueBall.x, cueBall.y);
-      const camDist = 9.5;
-      const camHeight = 3.8;
+      const camDist = 7.5;
+      const camHeight = 2.6;
       camera.position.set(cPos.x - dirX * camDist, camHeight, cPos.z - dirZ * camDist);
-      camera.lookAt(cPos.x + dirX * 8, R * S, cPos.z + dirZ * 8);
+      camera.lookAt(cPos.x + dirX * 10, R * S, cPos.z + dirZ * 10);
     } else if (cameraMode === 'orbit') {
       camera.position.set(22, 18, 22);
       camera.lookAt(0, 0, 0);
