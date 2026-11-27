@@ -108,7 +108,7 @@ function carpetTexture() {
   c.width = 512; c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 340);
-  g.addColorStop(0, '#2a448c'); g.addColorStop(0.65, '#1c2f6a'); g.addColorStop(1, '#111d41');
+  g.addColorStop(0, '#3e62c4'); g.addColorStop(0.65, '#2c4898'); g.addColorStop(1, '#1e326e');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
   let seed = 9001;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };

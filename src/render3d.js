@@ -30,8 +30,8 @@ export function createRenderer3D(container, config) {
 
   // ─── Scene ──────────────────────────────────────────────────────────────────
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0e1a);
-  scene.fog = new THREE.FogExp2(0x060a16, 0.018);
+  scene.background = new THREE.Color(0x1e3a6e);
+  scene.fog = new THREE.FogExp2(0x1e3a6e, 0.008);
 
   // ─── Camera ─────────────────────────────────────────────────────────────────
   // FOV=58° for a generous Snooker-Star-like perspective
@@ -61,9 +61,9 @@ export function createRenderer3D(container, config) {
   });
 
   // ─── Lighting ───────────────────────────────────────────────────────────────
-  // Ambient sky/ground + soft fill so mahogany rails show rich wood color
-  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-  scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x2a140a, 0.75));
+  // Ambient sky/ground + soft fill so mahogany rails and arena floor look bright
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  scene.add(new THREE.HemisphereLight(0xeef6ff, 0x3a241a, 1.0));
 
   // Main overhead directional (casts shadows)
   const sun = new THREE.DirectionalLight(0xfff8ee, 1.35);
