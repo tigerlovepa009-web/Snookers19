@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Snooker Online</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #121619;
+        color: #f1f5f9;
+        font-family: system-ui, -apple-system, sans-serif;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #app {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+      }
+      #hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 14px;
+        background: #1b2228;
+        border-bottom: 1px solid #2d3748;
+        gap: 8px;
+        z-index: 10;
+      }
+      #hud .title {
+        font-weight: 700;
+        font-size: 15px;
+      }
+      #hud .actions {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        background: #10b981;
+        color: #06281e;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #334155;
+        color: #f1f5f9;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      #canvas-wrap {
+        flex: 1;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      #controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #1b2228;
+        border-top: 1px solid #2d3748;
+        z-index: 10;
+      }
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+      .control-group label {
+        font-size: 11px;
+        color: #94a3b8;
+        display: flex;
+        justify-content: space-between;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: #10b981;
+        touch-action: none;
+      }
+      #spin-pad {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
+        border: 2px solid #475569;
+        position: relative;
+        flex-shrink: 0;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      #spin-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #ef4444;
+        border: 1.5px solid #fff;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      #btn-shoot {
+        padding: 12px 18px;
+        font-size: 15px;
+        flex-shrink: 0;
+      }
+      #debug-panel {
+        display: none;
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 240px;
+        max-height: 75%;
+        overflow-y: auto;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 10px;
+        z-index: 20;
+        font-size: 12px;
+      }
+      #debug-panel.open { display: block; }
+      .debug-row { margin-bottom: 8px; }
+      .debug-label { display: flex; justify-content: space-between; color: #cbd5e1; margin-bottom: 2px; }
+      .debug-actions { display: flex; gap: 6px; margin-top: 8px; }
+      .debug-actions button { flex: 1; padding: 6px 8px; font-size: 12px; }
+      #scoreboard {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 14px;
+        background: #0f172a;
+        border-bottom: 1px solid #1e293b;
+        font-size: 12px;
+        gap: 8px;
+      }
+      .scores { display: flex; gap: 10px; }
+      .player-score {
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #1e293b;
+        color: #94a3b8;
+      }
+      .player-score.active {
+        background: #10b981;
+        color: #06281e;
+        font-weight: 700;
+      }
+      #turn-status { color: #e2e8f0; text-align: right; }
+      /* Lobby overlay */
+      #lobby {
+        position: fixed; inset: 0; z-index: 100;
+        background: #0d1117;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 16px;
+        padding: 24px;
+      }
+      #lobby.hidden { display: none; }
+      #lobby h1 { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+      #lobby p { color: #94a3b8; font-size: 13px; text-align: center; }
+      #lobby input {
+        background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+        color: #f1f5f9; padding: 10px 14px; font-size: 18px; width: 160px;
+        text-align: center; letter-spacing: 4px; outline: none; font-weight: 700;
+        text-transform: uppercase;
+      }
+      #lobby .lobby-actions { display: flex; gap: 10px; }
+      #lobby .lobby-actions button { font-size: 14px; }
+      #lobby-status { font-size: 13px; color: #10b981; min-height: 20px; }
+      #net-badge {
+        position: absolute; top: 8px; left: 8px; z-index: 11;
+        font-size: 11px; padding: 2px 8px; border-radius: 6px;
+        background: #334155; color: #94a3b8;
+      }
+      #net-badge.online { background: #064e3b; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <!-- Lobby overlay -->
+    <div id="lobby">
+      <h1>🎱 Snooker Online</h1>
+      <p>เล่นออนไลน์กับเพื่อน 2–3 คน<br/>ผ่าน Wi-Fi เดียวกันหรือเน็ตมือถือ</p>
+      <button id="btn-local" class="secondary">เล่นคนเดียว / ทดสอบ (offline)</button>
+      <hr style="width:100%;border-color:#1e293b;"/>
+      <p>หรือสร้าง/เข้าร่วมห้องออนไลน์</p>
+      <input id="room-input" maxlength="6" placeholder="ROOM" spellcheck="false" />
+      <div class="lobby-actions">
+        <button id="btn-host">สร้างห้อง (Host)</button>
+        <button id="btn-join" class="secondary">เข้าร่วม (Join)</button>
+      </div>
+      <div id="lobby-status"></div>
+    </div>
+
+    <div id="app">
+      <div id="hud">
+        <div class="title">🎱 Snooker</div>
+        <div class="actions">
+          <button id="btn-debug" class="secondary">จูนฟิสิกส์</button>
+          <button id="btn-zoom" class="secondary">ซูม: ปิด</button>
+          <button id="btn-reset" class="secondary">รีเซ็ต</button>
+        </div>
+      </div>
+      <div id="scoreboard">
+        <div id="net-badge">offline</div>
+        <div class="scores" id="scores-list"></div>
+        <div id="turn-status">ตา P1 • เป้า: แดง</div>
+      </div>
+      <div id="canvas-wrap">
+        <canvas id="table-canvas"></canvas>
+        <div id="debug-panel">
+          <div id="debug-sliders"></div>
+          <div class="debug-actions">
+            <button id="btn-replay-shot">รีเซ็ตช็อตเดิม</button>
+            <button id="btn-debug-defaults" class="secondary">ค่าเริ่มต้น</button>
+          </div>
+        </div>
+      </div>
+      <div id="controls">
+        <div class="control-group">
+          <label>มุมละเอียด <span id="angle-val">90°</span></label>
+          <input id="fine-angle" type="range" min="-15" max="15" step="0.2" value="0" />
+          <label>แรง <span id="power-val">50%</span></label>
+          <input id="power-slider" type="range" min="5" max="100" step="1" value="50" />
+        </div>
+        <div id="spin-pad" title="จุดกระทบลูกขาว (สปิน)">
+          <div id="spin-dot"></div>
+        </div>
+        <button id="btn-shoot">แทง!</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0f6b3a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  </body>
+</html>
