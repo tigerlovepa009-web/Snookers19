@@ -23,9 +23,11 @@ export function createInput(canvas, config, callbacks) {
   let b = 0;
   let zoom = false;
   let enabled = true;
+  let placingMode = false;
 
   let draggingAim = false;
   let lastPointerX = 0;
+  let lastPointerY = 0;
 
   function getTheta() {
     return baseTheta + (fineDeg * Math.PI) / 180;
@@ -39,20 +41,27 @@ export function createInput(canvas, config, callbacks) {
     callbacks.onAimChange?.({ theta, power, a, b, zoom });
   }
 
-  // 1. ลากบนโต๊ะเพื่อเล็ง
+  // 1. ลากบนโต๊ะเพื่อเล็ง (หรือเลื่อนลูกขาวใน D เมื่อ placingMode เปิด)
   canvas.addEventListener('pointerdown', (e) => {
     if (!enabled) return;
     draggingAim = true;
     lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
   });
 
   canvas.addEventListener('pointermove', (e) => {
     if (!enabled || !draggingAim) return;
     const dx = e.clientX - lastPointerX;
+    const dy = e.clientY - lastPointerY;
     lastPointerX = e.clientX;
-    baseTheta -= dx * 0.006;
-    emitChange();
+    lastPointerY = e.clientY;
+    if (placingMode) {
+      callbacks.onMoveCue?.(dx, dy);
+    } else {
+      baseTheta -= dx * 0.006;
+      emitChange();
+    }
   });
 
   canvas.addEventListener('pointerup', () => {
@@ -127,6 +136,9 @@ export function createInput(canvas, config, callbacks) {
     setEnabled(val) {
       enabled = val;
       btnShoot.disabled = !val;
+    },
+    setPlacingMode(val) {
+      placingMode = val;
     },
     getAimState() {
       return { theta: getTheta(), power, a, b, zoom };

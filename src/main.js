@@ -27,6 +27,7 @@ const btnJoin = document.getElementById('btn-join');
 const btnReset = document.getElementById('btn-reset');
 const btnView = document.getElementById('btn-view');
 const btnCam = document.getElementById('btn-cam');
+const btnPlaceCue = document.getElementById('btn-place-cue');
 const scoresListEl = document.getElementById('scores-list');
 const turnStatusEl = document.getElementById('turn-status');
 
@@ -66,6 +67,7 @@ let isPlaying = false;
 let myPlayerIndex = 0;   // 0 = host / 1,2 = guest
 let isHost = false;
 let net = null;           // createHost | joinRoom instance
+let placingCue = false;
 const SAVE_KEY = 'snooker_room_state';
 
 // ── PHASE label ───────────────────────────────────────────────────────────────
@@ -85,6 +87,50 @@ function updateScoreboard(message = '') {
   } else {
     const target = rulesState.targetColor || PHASE_LABEL[rulesState.phase] || '';
     turnStatusEl.textContent = `ตา P${rulesState.currentPlayer + 1} • เป้า: ${target}${message ? ` (${message})` : ''}`;
+  }
+  const canPlace = rulesState.cueInD && !isPlaying && isMyTurn() && rulesState.phase !== 'finished';
+  btnPlaceCue.style.display = canPlace ? 'inline-block' : 'none';
+  if (!canPlace && placingCue) setPlacingCue(false);
+}
+
+function setPlacingCue(val) {
+  placingCue = val;
+  input.setPlacingMode(val);
+  btnPlaceCue.textContent = val ? 'วางเสร็จแล้ว' : 'วางลูกขาว';
+  btnPlaceCue.className = val ? '' : 'secondary';
+  if (use3D) {
+    renderer3D.setCameraMode(val ? 'top' : CAM_MODES[camIdx]);
+  }
+  renderer.draw(balls, isPlaying ? null : input.getAimState());
+}
+
+function moveCueInD(dxPx, dyPx) {
+  const cue = balls.find((b) => b.id === 'cue' && !b.pocketed);
+  if (!cue) return;
+  const { dCenter, dRadius } = CONFIG.table;
+  const R = CONFIG.ball.radius;
+  const sensitivity = 3.5; // mm per pixel
+  let nx = cue.x + dxPx * sensitivity;
+  let ny = cue.y - dyPx * sensitivity;
+
+  // จำกัดให้อยู่ในครึ่งวงกลม D (y <= dCenter.y)
+  if (ny > dCenter.y) ny = dCenter.y;
+  const ox = nx - dCenter.x;
+  const oy = ny - dCenter.y;
+  const dist = Math.hypot(ox, oy);
+  if (dist > dRadius) {
+    nx = dCenter.x + (ox / dist) * dRadius;
+    ny = dCenter.y + (oy / dist) * dRadius;
+  }
+
+  // ห้ามซ้อนกับลูกอื่น
+  const overlaps = balls.some(
+    (b) => !b.pocketed && b.id !== 'cue' && Math.hypot(b.x - nx, b.y - ny) < 2 * R
+  );
+  if (!overlaps) {
+    cue.x = nx;
+    cue.y = ny;
+    renderer.draw(balls, input.getAimState());
   }
 }
 
@@ -140,7 +186,6 @@ function playTrace(trace, events, finalState) {
       const evalRes = evaluateShot(rulesState, events, null, CONFIG);
       rulesState = evalRes.nextState;
       applyRespot(balls, evalRes.respotColors, evalRes.cueInD);
-      updateScoreboard(evalRes.message);
 
       // เสียงลงหลุม (ถ้ามี)
       if (events.some((e) => e.type === 'pocketed')) audio.pocket();
@@ -153,6 +198,7 @@ function playTrace(trace, events, finalState) {
       }
 
       isPlaying = false;
+      updateScoreboard(evalRes.message);
       input.setEnabled(isMyTurn() && rulesState.phase !== 'finished');
       renderer.draw(balls, input.getAimState());
     }
@@ -163,6 +209,10 @@ function playTrace(trace, events, finalState) {
 // ── Shot execution (host runs physics) ───────────────────────────────────────
 function executeShot(shot) {
   if (isPlaying || rulesState.phase === 'finished') return;
+  if (shot.cueX !== undefined && shot.cueY !== undefined) {
+    const cue = balls.find((b) => b.id === 'cue');
+    if (cue) { cue.x = shot.cueX; cue.y = shot.cueY; }
+  }
   lastShotBalls = balls.map((b) => ({ ...b }));
   lastRulesState = { ...rulesState, scores: [...rulesState.scores] };
 
@@ -195,15 +245,24 @@ createDebugPanel(CONFIG, () => {
 
 const input = createInput(canvasWrap, CONFIG, {
   onAimChange(aimState) { if (!isPlaying) renderer.draw(balls, aimState); },
+  onMoveCue(dx, dy) { if (placingCue && !isPlaying) moveCueInD(dx, dy); },
   onShoot(shot) {
     if (!isMyTurn() && net) return; // online: เฉพาะตาของตัวเอง
-    executeShot(shot);
+    if (placingCue) setPlacingCue(false);
+    // แนบตำแหน่งลูกขาวกรณีวางใน D (สำหรับซิงค์ออนไลน์)
+    const cue = balls.find((b) => b.id === 'cue');
+    executeShot(rulesState.cueInD && cue ? { ...shot, cueX: cue.x, cueY: cue.y } : shot);
   },
 });
 
 window.addEventListener('resize', () => {
   renderer.resize();
   if (!isPlaying) renderer.draw(balls, input.getAimState());
+});
+
+btnPlaceCue.addEventListener('click', () => {
+  if (isPlaying || !rulesState.cueInD) return;
+  setPlacingCue(!placingCue);
 });
 
 btnView.addEventListener('click', () => {
