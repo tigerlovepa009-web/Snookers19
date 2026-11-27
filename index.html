@@ -220,7 +220,7 @@
         <div class="title">🎱 Snooker</div>
         <div class="actions">
           <button id="btn-place-cue" style="display:none">วางลูกขาว</button>
-          <button id="btn-view" class="secondary">มุมมอง: 3D</button>
+          <button id="btn-view">3D ✓</button>
           <button id="btn-cam" class="secondary">กล้อง: เล็ง</button>
           <button id="btn-debug" class="secondary">จูนฟิสิกส์</button>
           <button id="btn-zoom" class="secondary">ซูม: ปิด</button>
@@ -228,8 +228,10 @@
         </div>
       </div>
       <div id="scoreboard">
-        <div id="net-badge">offline</div>
-        <div class="scores" id="scores-list"></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="net-badge">offline</div>
+          <div class="scores" id="scores-list"></div>
+        </div>
         <div id="turn-status">ตา P1 • เป้า: แดง</div>
       </div>
       <div id="canvas-wrap">
@@ -256,7 +258,7 @@
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="./manifest.json" />
     <meta name="theme-color" content="#0f6b3a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -42,7 +42,8 @@ let camIdx = 0;
 function syncRendererVisibility() {
   canvas.style.display = use3D ? 'none' : 'block';
   renderer3D.setVisible(use3D);
-  btnView.textContent = use3D ? 'มุมมอง: 3D' : 'มุมมอง: 2D';
+  btnView.textContent = use3D ? '3D ✓' : '2D ✓';
+  btnView.className = use3D ? '' : 'secondary';
   btnCam.style.display = use3D ? 'inline-block' : 'none';
 }
 
@@ -396,6 +397,6 @@ function randomCode() {
 // ── PWA Service Worker registration ──────────────────────────────────────────
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }

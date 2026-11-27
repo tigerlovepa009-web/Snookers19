@@ -29,7 +29,7 @@ export function createRenderer3D(container, config) {
   scene.background = new THREE.Color(0x0b1020);
   scene.fog = new THREE.Fog(0x0b1020, 48, 120);
 
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 220);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -214,15 +214,19 @@ export function createRenderer3D(container, config) {
     // อัปเดตมุมกล้อง 3 มิติ
     if (cameraMode === 'aim' && cueBall) {
       const cPos = to3D(cueBall.x, cueBall.y);
-      const camDist = 7.8;
-      const camHeight = 2.75;
+      // กล้อง aim สไตล์ Snooker Star: สูง+ถอยหลัง มองเห็นโต๊ะทั้งหมด + เส้นเล็ง
+      const camDist = 18;
+      const camHeight = 11;
       camera.position.set(cPos.x - dirX * camDist, camHeight, cPos.z - dirZ * camDist);
-      camera.lookAt(cPos.x + dirX * 10, R * S, cPos.z + dirZ * 10);
+      // lookAt ที่ตัวลูกขาวเองแล้วมองผ่านไปข้างหน้าเล็กน้อย (ไม่ชนตัวละคร)
+      camera.lookAt(cPos.x + dirX * 4, 0, cPos.z + dirZ * 4);
     } else if (cameraMode === 'orbit') {
-      camera.position.set(22, 17, 23);
+      // orbit: มุมสูงมองเห็นโต๊ะทั้งใบสไตล์ Snooker Star
+      camera.position.set(0, 32, 20);
       camera.lookAt(0, 0, 0);
     } else {
-      camera.position.set(0, 46, 0.01);
+      // top: มุมบนสุด
+      camera.position.set(0, 50, 0.01);
       camera.lookAt(0, 0, 0);
     }
 
