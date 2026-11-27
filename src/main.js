@@ -7,6 +7,7 @@ import { CONFIG } from './config.js';
 import { createInitialBalls } from './table.js';
 import { simulateShot } from './physics/index.js';
 import { createRenderer } from './render.js';
+import { createRenderer3D } from './render3d.js';
 import { createInput } from './input.js';
 import { createDebugPanel } from './debug.js';
 import { createRulesState, evaluateShot } from './rules.js';
@@ -15,6 +16,7 @@ import { audio } from './audio.js';
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const canvas = document.getElementById('table-canvas');
+const canvasWrap = document.getElementById('canvas-wrap');
 const lobbyEl = document.getElementById('lobby');
 const roomInputEl = document.getElementById('room-input');
 const lobbyStatus = document.getElementById('lobby-status');
@@ -23,11 +25,37 @@ const btnLocal = document.getElementById('btn-local');
 const btnHost = document.getElementById('btn-host');
 const btnJoin = document.getElementById('btn-join');
 const btnReset = document.getElementById('btn-reset');
+const btnView = document.getElementById('btn-view');
+const btnCam = document.getElementById('btn-cam');
 const scoresListEl = document.getElementById('scores-list');
 const turnStatusEl = document.getElementById('turn-status');
 
 // ── Game state ────────────────────────────────────────────────────────────────
-const renderer = createRenderer(canvas, CONFIG);
+const renderer2D = createRenderer(canvas, CONFIG);
+const renderer3D = createRenderer3D(canvasWrap, CONFIG);
+let use3D = true;
+const CAM_MODES = ['aim', 'orbit', 'top'];
+const CAM_LABELS = { aim: 'เล็ง', orbit: 'รอบโต๊ะ', top: 'บน' };
+let camIdx = 0;
+
+function syncRendererVisibility() {
+  canvas.style.display = use3D ? 'none' : 'block';
+  renderer3D.setVisible(use3D);
+  btnView.textContent = use3D ? 'มุมมอง: 3D' : 'มุมมอง: 2D';
+  btnCam.style.display = use3D ? 'inline-block' : 'none';
+}
+
+const renderer = {
+  resize() {
+    renderer2D.resize();
+    renderer3D.resize();
+  },
+  draw(b, aim) {
+    if (use3D) renderer3D.draw(b, aim);
+    else renderer2D.draw(b, aim);
+  },
+};
+syncRendererVisibility();
 let balls = createInitialBalls(CONFIG);
 let rulesState = createRulesState(CONFIG);
 let lastShotBalls = balls.map((b) => ({ ...b }));
@@ -165,7 +193,7 @@ createDebugPanel(CONFIG, () => {
   renderer.draw(balls, input.getAimState());
 });
 
-const input = createInput(canvas, CONFIG, {
+const input = createInput(canvasWrap, CONFIG, {
   onAimChange(aimState) { if (!isPlaying) renderer.draw(balls, aimState); },
   onShoot(shot) {
     if (!isMyTurn() && net) return; // online: เฉพาะตาของตัวเอง
@@ -176,6 +204,21 @@ const input = createInput(canvas, CONFIG, {
 window.addEventListener('resize', () => {
   renderer.resize();
   if (!isPlaying) renderer.draw(balls, input.getAimState());
+});
+
+btnView.addEventListener('click', () => {
+  use3D = !use3D;
+  syncRendererVisibility();
+  renderer.resize();
+  renderer.draw(balls, isPlaying ? null : input.getAimState());
+});
+
+btnCam.addEventListener('click', () => {
+  camIdx = (camIdx + 1) % CAM_MODES.length;
+  const mode = CAM_MODES[camIdx];
+  renderer3D.setCameraMode(mode);
+  btnCam.textContent = `กล้อง: ${CAM_LABELS[mode]}`;
+  renderer.draw(balls, isPlaying ? null : input.getAimState());
 });
 
 btnReset.addEventListener('click', () => {
