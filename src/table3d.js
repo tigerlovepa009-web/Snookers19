@@ -229,8 +229,8 @@ export function createRealisticTable3D(config, S = 0.01) {
     // slight normal-map look via roughnessMap would be ideal but keep it procedural
   });
   const matRail = new THREE.MeshPhysicalMaterial({
-    map: woodTex, color: 0x4a1a08,
-    roughness: 0.22, metalness: 0.05,
+    map: woodTex, color: 0x6e2c18,
+    roughness: 0.25, metalness: 0.05,
     clearcoat: 0.85, clearcoatRoughness: 0.14,
   });
   const matLeather = new THREE.MeshStandardMaterial({
@@ -431,30 +431,26 @@ export function createRealisticTable3D(config, S = 0.01) {
     netMesh.position.set(pos.x, -0.90, pos.z);
     group.add(netMesh);
 
-    // Leather plate (arc of cylinder geometry sitting on the rail)
-    // Corner pockets: quarter-round plate at the corner
-    // Middle pockets: half-round plate on the side rail
+    // Leather plate sitting cleanly on the wooden rail (not overlapping felt)
     if (p.type === 'corner') {
-      // 135° arc plate sitting at the corner
-      const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(pR + 0.42, pR + 0.48, RAIL_H * 1.05, 24, 1, false, 0, Math.PI * 0.75),
-        matLeather
-      );
-      plate.position.set(pos.x, RAIL_H * 0.5 - 0.3, pos.z);
-      // Rotate so the arc opens toward the pocket well
       const ax = pos.x < 0 ? -1 : 1;
       const az = pos.z < 0 ? -1 : 1;
-      plate.rotation.y = Math.atan2(ax, az) + Math.PI * 0.125;
+      const plate = new THREE.Mesh(
+        new THREE.CylinderGeometry(pR + 0.36, pR + 0.40, RAIL_H * 1.04, 24, 1, false, 0, Math.PI * 0.65),
+        matLeather
+      );
+      plate.position.set(pos.x + ax * 0.38, RAIL_H * 0.5 - 0.3, pos.z + az * 0.38);
+      plate.rotation.y = Math.atan2(-ax, -az) - Math.PI * 0.325;
       plate.castShadow = true;
       group.add(plate);
     } else {
-      // 180° arc plate for middle pocket
+      const ax = pos.x < 0 ? -1 : 1;
       const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(pR + 0.36, pR + 0.42, RAIL_H * 1.05, 20, 1, false, 0, Math.PI),
+        new THREE.CylinderGeometry(pR + 0.28, pR + 0.32, RAIL_H * 1.04, 20, 1, false, 0, Math.PI),
         matLeather
       );
-      plate.position.set(pos.x, RAIL_H * 0.5 - 0.3, pos.z);
-      plate.rotation.y = pos.x < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      plate.position.set(pos.x + ax * 0.45, RAIL_H * 0.5 - 0.3, pos.z);
+      plate.rotation.y = ax < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
       plate.castShadow = true;
       group.add(plate);
     }

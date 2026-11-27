@@ -36,6 +36,10 @@ export function createRenderer3D(container, config) {
   // ─── Camera ─────────────────────────────────────────────────────────────────
   // FOV=58° for a generous Snooker-Star-like perspective
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 240);
+  // OrthographicCamera for true 2D top-down mode on the exact same 3D table
+  const orthoCamera = new THREE.OrthographicCamera(-12, 12, 20, -20, 0.1, 240);
+  orthoCamera.position.set(0, 50, 0);
+  orthoCamera.lookAt(0, 0, 0);
 
   // ─── Renderer ───────────────────────────────────────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -209,15 +213,41 @@ export function createRenderer3D(container, config) {
 
   // ─── Camera mode ────────────────────────────────────────────────────────────
   let cameraMode = 'aim'; // 'aim' | 'orbit' | 'top'
+  let viewMode = '3d';    // '3d' | '2d'
   function setCameraMode(mode) { cameraMode = mode; }
+  function setViewMode(mode) { viewMode = mode; }
 
   // ─── Resize ─────────────────────────────────────────────────────────────────
   function resize() {
     const rect = container.getBoundingClientRect();
     const w = Math.max(100, rect.width);
     const h = Math.max(100, rect.height);
-    camera.aspect = w / h;
+    const aspect = w / h;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
+
+    // Fit entire table (including rails) into OrthographicCamera for 2D mode
+    const tw = W * S + 4.2;
+    const th = H * S + 4.2;
+    if (aspect >= tw / th) {
+      // Wide screen: fit height, expand width
+      const halfH = th / 2;
+      const halfW = halfH * aspect;
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+    } else {
+      // Tall screen: fit width, expand height
+      const halfW = tw / 2;
+      const halfH = halfW / aspect;
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+    }
+    orthoCamera.updateProjectionMatrix();
+
     renderer.setSize(w, h, false);
   }
 
@@ -347,6 +377,12 @@ export function createRenderer3D(container, config) {
       camera.lookAt(0, 0, 0);
     }
 
+    if (viewMode === '2d') {
+      character.group.visible = false;
+      renderer.render(scene, orthoCamera);
+      return;
+    }
+
     renderer.render(scene, camera);
   }
 
@@ -357,6 +393,7 @@ export function createRenderer3D(container, config) {
     resize,
     draw,
     setCameraMode,
+    setViewMode,
     setVisible(v) {
       renderer.domElement.style.display = v ? 'block' : 'none';
     },

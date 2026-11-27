@@ -40,8 +40,9 @@ const CAM_LABELS = { aim: 'เล็ง', orbit: 'รอบโต๊ะ', top: '
 let camIdx = 0;
 
 function syncRendererVisibility() {
-  canvas.style.display = use3D ? 'none' : 'block';
-  renderer3D.setVisible(use3D);
+  canvas.style.display = 'none';
+  renderer3D.setVisible(true);
+  renderer3D.setViewMode(use3D ? '3d' : '2d');
   btnView.textContent = use3D ? '3D ✓' : '2D ✓';
   btnView.className = use3D ? '' : 'secondary';
   btnCam.style.display = use3D ? 'inline-block' : 'none';
@@ -49,12 +50,10 @@ function syncRendererVisibility() {
 
 const renderer = {
   resize() {
-    renderer2D.resize();
     renderer3D.resize();
   },
   draw(b, aim) {
-    if (use3D) renderer3D.draw(b, aim);
-    else renderer2D.draw(b, aim);
+    renderer3D.draw(b, aim);
   },
 };
 syncRendererVisibility();
