@@ -1,0 +1,7 @@
+id,category,feature,priority,status,notes
+T01,Table,Procedural tournament felt texture + cushion AO shadow,P0,done,Built in src/table3d.js
+T02,Table,6 Extruded green cushions with angled pocket jaws,P0,done,Matches SPEC.md pocket widths
+T03,Table,Curved tan leather/brass corner plates & middle saddles,P0,done,No brand logos
+T04,Table,Glossy mahogany wooden rails + cabinet skirt + legs,P0,done,Procedural wood grain
+T05,Table,Studio royal-blue carpet + overhead tournament lighting,P0,done,Soft shadows & sheen
+T06,Balls,Glossy physical material + contact shadow disc on felt,P1,done,Prevents floating look
