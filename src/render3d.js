@@ -1,82 +1,96 @@
 /**
- * src/render3d.js
- * แสดงผล 3D ด้วย Three.js: ใช้โต๊ะสมจริงจาก table3d.js, ลูกบอลเงาวับพร้อม Contact Shadow,
- * ไม้คิว 3D, มุมกล้อง 3 มิติ และตัวละครนักกีฬา
+ * src/render3d.js  — Three.js 3D renderer (v3)
+ * - Realistic table from table3d.js
+ * - Ghost Ball + Tangent/Deflection line aiming system
+ * - 3-camera modes: aim (Snooker-Star style), orbit, top
+ * - Contact shadows on balls
+ * - Character hidden in aim mode (never blocks camera)
  */
 
 import * as THREE from 'three';
 import { createPlayerCharacter } from './character.js';
 import { createRealisticTable3D, createContactShadowTexture } from './table3d.js';
 
-const S = 0.01; // 100 mm = 1 unit
+const S = 0.01; // 100 mm = 1 Three.js unit
 
 const BALL_HEX = {
-  white: 0xf8fafc,
-  red: 0xd41c1c,
-  yellow: 0xfacc15,
-  green: 0x15803d,
-  brown: 0x854d0e,
-  blue: 0x1d4ed8,
-  pink: 0xf472b6,
-  black: 0x0f172a,
+  white:  0xf4f8f8,
+  red:    0xcc1818,
+  yellow: 0xf5c800,
+  green:  0x0e7a2e,
+  brown:  0x7a3e0a,
+  blue:   0x1545c8,
+  pink:   0xee4a94,
+  black:  0x101014,
 };
 
 export function createRenderer3D(container, config) {
   const { width: W, height: H } = config.table;
   const R = config.ball.radius;
 
+  // ─── Scene ──────────────────────────────────────────────────────────────────
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1020);
-  scene.fog = new THREE.Fog(0x0b1020, 48, 120);
+  scene.background = new THREE.Color(0x0a0e1a);
+  scene.fog = new THREE.FogExp2(0x060a16, 0.018);
 
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 220);
+  // ─── Camera ─────────────────────────────────────────────────────────────────
+  // FOV=58° for a generous Snooker-Star-like perspective
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 240);
 
+  // ─── Renderer ───────────────────────────────────────────────────────────────
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
   renderer.domElement.style.display = 'none';
-  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.width  = '100%';
   renderer.domElement.style.height = '100%';
   renderer.domElement.style.touchAction = 'none';
   container.appendChild(renderer.domElement);
 
+  // ─── Coordinate helper ──────────────────────────────────────────────────────
   const to3D = (x, y) => ({
     x: (x - W / 2) * S,
     z: -(y - H / 2) * S,
   });
 
-  // ── แสงสว่างสไตล์สนามแข่ง (โคมไฟคู่เหนือโต๊ะ + แสงหลัก) ──
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.65));
+  // ─── Lighting ───────────────────────────────────────────────────────────────
+  // Ambient sky/ground
+  scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x0a0608, 0.55));
 
-  const overhead = new THREE.DirectionalLight(0xfffbeb, 1.45);
-  overhead.position.set(3, 30, 5);
-  overhead.castShadow = true;
-  overhead.shadow.mapSize.set(1024, 1024);
-  overhead.shadow.camera.near = 5;
-  overhead.shadow.camera.far = 65;
-  overhead.shadow.camera.left = -24;
-  overhead.shadow.camera.right = 24;
-  overhead.shadow.camera.top = 26;
-  overhead.shadow.camera.bottom = -26;
-  scene.add(overhead);
+  // Main overhead directional (casts shadows)
+  const sun = new THREE.DirectionalLight(0xfff8ee, 1.35);
+  sun.position.set(4, 32, 6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 2;
+  sun.shadow.camera.far  = 80;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -26;
+  sun.shadow.camera.right = sun.shadow.camera.top   =  26;
+  sun.shadow.bias = -0.0004;
+  scene.add(sun);
 
-  // ไฟโคมสนามแข่ง 2 ดวงเหนือโต๊ะเพื่อให้ลูกบอลและขอบไม้มะฮอกกานีมีประกายเงาสวย
-  for (const lz of [-9, 9]) {
-    const canopy = new THREE.PointLight(0xfffdf5, 22, 45, 1.4);
-    canopy.position.set(0, 14, lz);
+  // Tournament canopy lights (2 overhead spots above table)
+  for (const lz of [-10, 10]) {
+    const canopy = new THREE.PointLight(0xfff9f0, 28, 55, 1.6);
+    canopy.position.set(0, 16, lz);
     scene.add(canopy);
   }
 
-  // ── โต๊ะสนุกเกอร์ 3D สมจริง ──
+  // Subtle fill from below (bounce light off carpet)
+  const fill = new THREE.PointLight(0x1a2a60, 4, 30, 2);
+  fill.position.set(0, -4, 0);
+  scene.add(fill);
+
+  // ─── Table ──────────────────────────────────────────────────────────────────
   const table3D = createRealisticTable3D(config, S);
   scene.add(table3D);
 
-  // ── ลูกบอล 3D + Contact Shadow บนผ้า ──
-  const ballGeo = new THREE.SphereGeometry(R * S, 28, 28);
-  const shadowGeo = new THREE.PlaneGeometry(R * S * 2.7, R * S * 2.7);
+  // ─── Ball geometry & entries ─────────────────────────────────────────────────
+  const ballGeo = new THREE.SphereGeometry(R * S, 32, 32);
+  const shadowGeo = new THREE.PlaneGeometry(R * S * 2.8, R * S * 2.8);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
     map: createContactShadowTexture(),
@@ -85,23 +99,22 @@ export function createRenderer3D(container, config) {
   });
 
   const ballEntries = new Map();
-
-  function getOrCreateBallEntry(ball) {
+  function getOrCreateBall(ball) {
     let entry = ballEntries.get(ball.id);
     if (!entry) {
       const mat = new THREE.MeshPhysicalMaterial({
-        color: BALL_HEX[ball.color] ?? 0xd41c1c,
-        roughness: 0.14,
-        metalness: 0.04,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
+        color:              BALL_HEX[ball.color] ?? 0xcc2020,
+        roughness:          0.10,
+        metalness:          0.02,
+        clearcoat:          1.0,
+        clearcoatRoughness: 0.04,
+        envMapIntensity:    0.6,
       });
       const mesh = new THREE.Mesh(ballGeo, mat);
       mesh.castShadow = true;
       scene.add(mesh);
 
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-      shadow.position.y = 0.009;
       scene.add(shadow);
 
       entry = { mesh, shadow };
@@ -110,49 +123,95 @@ export function createRenderer3D(container, config) {
     return entry;
   }
 
-  // ── ไม้คิว 3D (ด้ามไม้ + ปลายคิว) + เส้นเล็ง ──
-  const cueGroup = new THREE.Group();
-  const cueShaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.055, 0.135, 14, 14),
-    new THREE.MeshStandardMaterial({ color: 0xe2b16e, roughness: 0.35 })
-  );
-  cueShaft.rotation.x = Math.PI / 2;
-  cueShaft.castShadow = true;
-  cueGroup.add(cueShaft);
+  // Ghost ball (shows where cue ball will hit)
+  const ghostMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf4f8f8, roughness: 0.12, metalness: 0.0,
+    clearcoat: 1.0, clearcoatRoughness: 0.08,
+    transparent: true, opacity: 0.42,
+    depthWrite: false,
+  });
+  const ghostBall = new THREE.Mesh(ballGeo, ghostMat);
+  ghostBall.visible = false;
+  scene.add(ghostBall);
 
-  const cueButt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.115, 0.145, 4.2, 14),
-    new THREE.MeshStandardMaterial({ color: 0x1e1410, roughness: 0.3 })
+  // ─── Cue stick ──────────────────────────────────────────────────────────────
+  const cueGroup = new THREE.Group();
+
+  // Shaft (light maple)
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.038, 0.115, 13.5, 16),
+    new THREE.MeshStandardMaterial({ color: 0xd4a85a, roughness: 0.30 })
   );
-  cueButt.rotation.x = Math.PI / 2;
-  cueButt.position.z = 4.9;
-  cueGroup.add(cueButt);
+  shaft.rotation.x = Math.PI / 2;
+  shaft.castShadow = true;
+  cueGroup.add(shaft);
+
+  // Butt (dark ebony wrap)
+  const butt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.115, 0.145, 4.5, 16),
+    new THREE.MeshStandardMaterial({ color: 0x140e08, roughness: 0.28 })
+  );
+  butt.rotation.x = Math.PI / 2;
+  butt.position.z = 5.5;
+  butt.castShadow = true;
+  cueGroup.add(butt);
+
+  // Tip (blue leather)
+  const tip = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.042, 0.038, 0.12, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1a4acc, roughness: 0.70 })
+  );
+  tip.rotation.x = Math.PI / 2;
+  tip.position.z = -6.78;
+  cueGroup.add(tip);
+
   scene.add(cueGroup);
 
+  // ─── Aiming lines ───────────────────────────────────────────────────────────
+  // Main aim line (cue ball → target, yellow dashed)
   const aimLineMat = new THREE.LineDashedMaterial({
-    color: 0xfef08a,
-    dashSize: 0.32,
-    gapSize: 0.22,
-    transparent: true,
-    opacity: 0.82,
+    color: 0xffee55, dashSize: 0.28, gapSize: 0.18,
+    transparent: true, opacity: 0.90,
   });
   const aimLineGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(),
-    new THREE.Vector3(0, 0, -1),
+    new THREE.Vector3(), new THREE.Vector3(0, 0, -1),
   ]);
   const aimLine = new THREE.Line(aimLineGeo, aimLineMat);
   scene.add(aimLine);
 
-  // ── ตัวละครนักกีฬา 3D ──
+  // Deflection / tangent line (where cue ball goes after hit — orange)
+  const deflLineMat = new THREE.LineDashedMaterial({
+    color: 0xff8800, dashSize: 0.20, gapSize: 0.14,
+    transparent: true, opacity: 0.72,
+  });
+  const deflLineGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(), new THREE.Vector3(0, 0, -1),
+  ]);
+  const deflLine = new THREE.Line(deflLineGeo, deflLineMat);
+  deflLine.visible = false;
+  scene.add(deflLine);
+
+  // Translucent aiming cone (fan-shaped plane)
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0x88ff88, transparent: true, opacity: 0.09,
+    side: THREE.DoubleSide, depthWrite: false,
+  });
+  const coneGeo = new THREE.BufferGeometry();
+  const coneVerts = new Float32Array(9); // 3 verts × 3 coords
+  coneGeo.setAttribute('position', new THREE.BufferAttribute(coneVerts, 3));
+  const coneMesh = new THREE.Mesh(coneGeo, coneMat);
+  coneMesh.visible = false;
+  scene.add(coneMesh);
+
+  // ─── Character ──────────────────────────────────────────────────────────────
   const character = createPlayerCharacter();
   scene.add(character.group);
 
+  // ─── Camera mode ────────────────────────────────────────────────────────────
   let cameraMode = 'aim'; // 'aim' | 'orbit' | 'top'
+  function setCameraMode(mode) { cameraMode = mode; }
 
-  function setCameraMode(mode) {
-    cameraMode = mode;
-  }
-
+  // ─── Resize ─────────────────────────────────────────────────────────────────
   function resize() {
     const rect = container.getBoundingClientRect();
     const w = Math.max(100, rect.width);
@@ -162,48 +221,98 @@ export function createRenderer3D(container, config) {
     renderer.setSize(w, h, false);
   }
 
+  // ─── Draw ───────────────────────────────────────────────────────────────────
   function draw(balls, aimState = null) {
+    // Update ball positions
     for (const b of balls) {
-      const { mesh, shadow } = getOrCreateBallEntry(b);
-      mesh.visible = !b.pocketed;
+      const { mesh, shadow } = getOrCreateBall(b);
+      mesh.visible   = !b.pocketed;
       shadow.visible = !b.pocketed;
       if (!b.pocketed) {
         const pos = to3D(b.x, b.y);
         mesh.position.set(pos.x, R * S, pos.z);
-        shadow.position.set(pos.x, 0.009, pos.z);
+        shadow.position.set(pos.x, 0.012, pos.z);
       }
     }
 
-    const cueBall = balls.find((b) => b.id === 'cue' && !b.pocketed);
-    const theta = aimState?.theta ?? Math.PI / 2;
-    const dirX = Math.cos(theta);
-    const dirZ = -Math.sin(theta);
+    const cueBall = balls.find(b => b.id === 'cue' && !b.pocketed);
+    const theta   = aimState?.theta ?? Math.PI / 2;
+    const dirX    = Math.cos(theta);
+    const dirZ    = -Math.sin(theta);
 
+    // ── Aim visuals ──────────────────────────────────────────────────────────
     if (aimState && cueBall) {
-      const cPos = to3D(cueBall.x, cueBall.y);
-      const pullback = (45 + (aimState.power ?? 0.5) * 140) * S;
+      const cPos   = to3D(cueBall.x, cueBall.y);
+      const ballY  = R * S;
+      const pullback = (42 + (aimState.power ?? 0.5) * 150) * S;
 
+      // Cue stick
       cueGroup.visible = true;
       cueGroup.position.set(
-        cPos.x - dirX * (pullback + 7),
-        R * S + 0.32,
-        cPos.z - dirZ * (pullback + 7)
+        cPos.x - dirX * (pullback + 6.8),
+        ballY + 0.28,
+        cPos.z - dirZ * (pullback + 6.8)
       );
       cueGroup.rotation.set(0, Math.atan2(-dirX, -dirZ), 0);
-      cueGroup.rotateX(-0.045);
+      cueGroup.rotateX(-0.040);
 
-      aimLine.visible = true;
-      const pts = aimLine.geometry.attributes.position;
-      pts.setXYZ(0, cPos.x, R * S, cPos.z);
-      pts.setXYZ(1, cPos.x + dirX * 16, R * S, cPos.z + dirZ * 16);
-      pts.needsUpdate = true;
+      // Main aim line (from cue ball forward 18 units)
+      const aimLen = 18;
+      const aimPts = aimLine.geometry.attributes.position;
+      aimPts.setXYZ(0, cPos.x,              ballY, cPos.z);
+      aimPts.setXYZ(1, cPos.x + dirX * aimLen, ballY, cPos.z + dirZ * aimLen);
+      aimPts.needsUpdate = true;
       aimLine.computeLineDistances();
+      aimLine.visible = true;
 
+      // Ghost ball at aim intersection with first obstacle (simple: just show at mid-range)
+      const ghostDist = aimLen * 0.55;
+      ghostBall.position.set(
+        cPos.x + dirX * ghostDist,
+        ballY,
+        cPos.z + dirZ * ghostDist
+      );
+      ghostBall.visible = true;
+
+      // Deflection line: tangent direction (perpendicular to aim, Snooker-Star style)
+      // For simplicity show 90° tangent from ghost ball position
+      const tangX = -dirZ;  // perpendicular
+      const tangZ =  dirX;
+      const deflLen = 8;
+      const defPts = deflLine.geometry.attributes.position;
+      defPts.setXYZ(0, ghostBall.position.x, ballY, ghostBall.position.z);
+      defPts.setXYZ(1,
+        ghostBall.position.x + tangX * deflLen,
+        ballY,
+        ghostBall.position.z + tangZ * deflLen
+      );
+      defPts.needsUpdate = true;
+      deflLine.computeLineDistances();
+      deflLine.visible = true;
+
+      // Translucent cone (fan from cue ball to ghost ball ±15°)
+      const spread = 0.26; // radians (~15°)
+      const cv = coneGeo.attributes.position.array;
+      cv[0] = cPos.x; cv[1] = ballY; cv[2] = cPos.z;
+      cv[3] = cPos.x + (Math.cos(theta + spread)) * ghostDist;
+      cv[4] = ballY;
+      cv[5] = cPos.z + (-Math.sin(theta + spread)) * ghostDist;
+      cv[6] = cPos.x + (Math.cos(theta - spread)) * ghostDist;
+      cv[7] = ballY;
+      cv[8] = cPos.z + (-Math.sin(theta - spread)) * ghostDist;
+      coneGeo.attributes.position.needsUpdate = true;
+      coneGeo.computeBoundingSphere();
+      coneMesh.visible = true;
+
+      // Character: always hidden when in aim mode (never blocks view)
       character.group.visible = cameraMode !== 'aim';
       character.update(cPos.x, cPos.z, theta, true);
     } else {
-      cueGroup.visible = false;
-      aimLine.visible = false;
+      cueGroup.visible  = false;
+      aimLine.visible   = false;
+      deflLine.visible  = false;
+      ghostBall.visible = false;
+      coneMesh.visible  = false;
       if (cueBall) {
         const cPos = to3D(cueBall.x, cueBall.y);
         character.group.visible = cameraMode !== 'aim';
@@ -211,22 +320,30 @@ export function createRenderer3D(container, config) {
       }
     }
 
-    // อัปเดตมุมกล้อง 3 มิติ
+    // ── Camera positions ─────────────────────────────────────────────────────
     if (cameraMode === 'aim' && cueBall) {
       const cPos = to3D(cueBall.x, cueBall.y);
-      // กล้อง aim สไตล์ Snooker Star: สูง+ถอยหลัง มองเห็นโต๊ะทั้งหมด + เส้นเล็ง
-      const camDist = 18;
-      const camHeight = 11;
-      camera.position.set(cPos.x - dirX * camDist, camHeight, cPos.z - dirZ * camDist);
-      // lookAt ที่ตัวลูกขาวเองแล้วมองผ่านไปข้างหน้าเล็กน้อย (ไม่ชนตัวละคร)
-      camera.lookAt(cPos.x + dirX * 4, 0, cPos.z + dirZ * 4);
+      // Snooker-Star style: high behind cue ball, looking forward over table
+      // Distance from cue ball: ~20 units, height: ~12 units
+      // This gives a wide, clear view of the entire table ahead
+      const CAM_DIST   = 20;
+      const CAM_HEIGHT = 13;
+      camera.position.set(
+        cPos.x - dirX * CAM_DIST,
+        CAM_HEIGHT,
+        cPos.z - dirZ * CAM_DIST
+      );
+      // Look at a point ahead of the cue ball (not at the cue ball itself)
+      camera.lookAt(cPos.x + dirX * 6, 0, cPos.z + dirZ * 6);
+
     } else if (cameraMode === 'orbit') {
-      // orbit: มุมสูงมองเห็นโต๊ะทั้งใบสไตล์ Snooker Star
-      camera.position.set(0, 32, 20);
+      // Angled overview — Snooker-Star default "play" camera
+      camera.position.set(0, 28, 20);
       camera.lookAt(0, 0, 0);
+
     } else {
-      // top: มุมบนสุด
-      camera.position.set(0, 50, 0.01);
+      // True top-down
+      camera.position.set(0, 50, 0.001);
       camera.lookAt(0, 0, 0);
     }
 
