@@ -408,10 +408,41 @@ export function createRealisticTable3D(config, S = 0.01) {
     }
   }
 
-  // ─── 5. POCKET WELLS + LEATHER PLATES ───────────────────────────────────────
+  // ─── 5. POCKET WELLS + U-SHAPED LEATHER PLATES ──────────────────────────────
+  const matPocketBlack = new THREE.MeshBasicMaterial({ color: 0x020203 });
+
+  function makePocketPlate(innerR, outerR, arcAngle, height, mat) {
+    const shape = new THREE.Shape();
+    const half = arcAngle / 2;
+    // Outer arc
+    shape.absarc(0, 0, outerR, -half, half, false);
+    // Inner arc (reverse)
+    shape.absarc(0, 0, innerR, half, -half, true);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: height,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+    });
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
   for (const p of pockets) {
     const pos = to3D(p.x, p.y);
     const pR  = p.type === 'corner' ? cpR : mpR;
+
+    // Visible black pocket opening flush above felt
+    const holeDisc = new THREE.Mesh(new THREE.CircleGeometry(pR, 32), matPocketBlack);
+    holeDisc.rotation.x = -Math.PI / 2;
+    holeDisc.position.set(pos.x, 0.006, pos.z);
+    group.add(holeDisc);
 
     // Black pocket well (cylinder going down)
     const well = new THREE.Mesh(
@@ -430,34 +461,27 @@ export function createRealisticTable3D(config, S = 0.01) {
     netMesh.position.set(pos.x, -0.90, pos.z);
     group.add(netMesh);
 
-    // Solid leather pocket hood sitting flush with the wooden rails
+    // U-shaped leather pocket plate wrapping the outer/rail side of the pocket
     if (p.type === 'corner') {
       const ax = pos.x < 0 ? -1 : 1;
       const az = pos.z < 0 ? -1 : 1;
-      // Corner block that bridges the end rail and side rail cleanly
-      const hood = new THREE.Mesh(
-        new THREE.CylinderGeometry(pR + 0.52, pR + 0.56, RAIL_H, 24),
-        matLeather
-      );
-      hood.position.set(pos.x + ax * 0.46, RAIL_H * 0.5 - 0.3, pos.z + az * 0.46);
-      hood.castShadow = true;
-      hood.receiveShadow = true;
-      group.add(hood);
+      const plate = makePocketPlate(pR * 0.96, pR + 0.42, Math.PI * 1.15, RAIL_H * 0.98, matLeather);
+      plate.position.set(pos.x, -0.3, pos.z);
+      // Point the solid back of the U-shape outward toward the corner
+      plate.rotation.y = Math.atan2(-az, ax);
+      group.add(plate);
     } else {
       const ax = pos.x < 0 ? -1 : 1;
-      const hood = new THREE.Mesh(
-        new THREE.CylinderGeometry(pR + 0.34, pR + 0.38, RAIL_H, 20),
-        matLeather
-      );
-      hood.position.set(pos.x + ax * 0.55, RAIL_H * 0.5 - 0.3, pos.z);
-      hood.castShadow = true;
-      hood.receiveShadow = true;
-      group.add(hood);
+      const plate = makePocketPlate(pR * 0.96, pR + 0.36, Math.PI * 1.05, RAIL_H * 0.98, matLeather);
+      plate.position.set(pos.x, -0.3, pos.z);
+      // Point the solid back of the U-shape outward toward the side rail
+      plate.rotation.y = ax > 0 ? 0 : Math.PI;
+      group.add(plate);
     }
 
     // Brass rim ring around pocket opening
     const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(pR, 0.04, 8, 28),
+      new THREE.TorusGeometry(pR, 0.035, 8, 28),
       matBrass
     );
     rim.rotation.x = Math.PI / 2;
