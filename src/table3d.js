@@ -461,20 +461,20 @@ export function createRealisticTable3D(config, S = 0.01) {
     netMesh.position.set(pos.x, -0.90, pos.z);
     group.add(netMesh);
 
-    // U-shaped leather pocket plate wrapping the outer/rail side of the pocket
+    // Flush leather pocket plates matching Snooker 19 rail silhouette
     if (p.type === 'corner') {
       const ax = pos.x < 0 ? -1 : 1;
       const az = pos.z < 0 ? -1 : 1;
-      const plate = makePocketPlate(pR * 0.96, pR + 0.42, Math.PI * 1.15, RAIL_H * 0.98, matLeather);
-      plate.position.set(pos.x, -0.3, pos.z);
-      // Point the solid back of the U-shape outward toward the corner
-      plate.rotation.y = Math.atan2(-az, ax);
+      const plate = makePocketPlate(pR * 0.95, pR + 0.58, Math.PI * 0.95, RAIL_H, matLeather);
+      plate.position.set(pos.x + ax * 0.18, -0.3, pos.z + az * 0.18);
+      // Orient the solid back of the U-shape directly toward the outer corner (ax, az)
+      plate.rotation.y = Math.atan2(ax, az) - Math.PI / 2;
       group.add(plate);
     } else {
       const ax = pos.x < 0 ? -1 : 1;
-      const plate = makePocketPlate(pR * 0.96, pR + 0.36, Math.PI * 1.05, RAIL_H * 0.98, matLeather);
-      plate.position.set(pos.x, -0.3, pos.z);
-      // Point the solid back of the U-shape outward toward the side rail
+      const plate = makePocketPlate(pR * 0.95, pR + 0.32, Math.PI * 0.95, RAIL_H, matLeather);
+      plate.position.set(pos.x + ax * 0.22, -0.3, pos.z);
+      // Orient the solid back directly toward the outer side rail (+X or -X)
       plate.rotation.y = ax > 0 ? 0 : Math.PI;
       group.add(plate);
     }
