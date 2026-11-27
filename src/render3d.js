@@ -84,6 +84,11 @@ export function createRenderer3D(container, config) {
     scene.add(canopy);
   }
 
+  // Side/front fill light so mahogany rails & cabinet show rich wood grain
+  const sideFill = new THREE.DirectionalLight(0xfff4e6, 0.55);
+  sideFill.position.set(-14, 14, 18);
+  scene.add(sideFill);
+
   // Subtle fill from below (bounce light off carpet)
   const fill = new THREE.PointLight(0x1a2a60, 4, 30, 2);
   fill.position.set(0, -4, 0);

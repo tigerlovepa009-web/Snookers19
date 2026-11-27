@@ -77,17 +77,17 @@ function woodTexture() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#2b1109'; ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = '#9e4424'; ctx.fillRect(0, 0, 512, 256);
   let seed = 7777;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   // Mahogany grain lines
   for (let i = 0; i < 320; i++) {
     const y = rnd() * 256;
     const h = 1 + rnd() * 3;
-    const alpha = 0.12 + rnd() * 0.22;
+    const alpha = 0.14 + rnd() * 0.22;
     ctx.fillStyle = rnd() > 0.4
-      ? `rgba(80,22,8,${alpha})`
-      : `rgba(10,2,0,${alpha})`;
+      ? `rgba(65,18,6,${alpha})`
+      : `rgba(245,155,105,${alpha * 0.65})`;
     ctx.fillRect(0, y, 512, h);
   }
   // Gloss highlight
@@ -225,22 +225,22 @@ export function createRealisticTable3D(config, S = 0.01) {
     map: feltTex, roughness: 0.90, metalness: 0.0,
   });
   const matCushion = new THREE.MeshStandardMaterial({
-    color: 0x0d6b2a, roughness: 0.80, metalness: 0.02,
-    // slight normal-map look via roughnessMap would be ideal but keep it procedural
+    color: 0x127834, roughness: 0.78, metalness: 0.02,
   });
-  const matRail = new THREE.MeshStandardMaterial({
-    map: woodTex, color: 0x7c3018,
-    roughness: 0.32, metalness: 0.08,
+  const matRail = new THREE.MeshPhysicalMaterial({
+    map: woodTex, color: 0xffffff,
+    roughness: 0.28, metalness: 0.05,
+    clearcoat: 0.65, clearcoatRoughness: 0.18,
   });
   const matLeather = new THREE.MeshStandardMaterial({
-    color: 0xd69e5c, roughness: 0.45, metalness: 0.05,
+    color: 0xc48647, roughness: 0.52, metalness: 0.05,
   });
   const matPocketWell = new THREE.MeshBasicMaterial({ color: 0x010101, side: THREE.BackSide });
   const matNet = new THREE.MeshBasicMaterial({
     color: 0x111111, transparent: true, opacity: 0.55, side: THREE.DoubleSide,
   });
-  const matCabinet = new THREE.MeshStandardMaterial({ color: 0x1a0804, roughness: 0.60 });
-  const matBrass = new THREE.MeshStandardMaterial({ color: 0xb8903a, roughness: 0.30, metalness: 0.80 });
+  const matCabinet = new THREE.MeshStandardMaterial({ color: 0x4a1d0d, roughness: 0.45 });
+  const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.72 });
 
   // ─── 1. SLATE BED + FELT ─────────────────────────────────────────────────────
   // The playing surface is at y=0. The slate slab sits below it.
