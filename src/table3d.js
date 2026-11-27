@@ -228,13 +228,12 @@ export function createRealisticTable3D(config, S = 0.01) {
     color: 0x0d6b2a, roughness: 0.80, metalness: 0.02,
     // slight normal-map look via roughnessMap would be ideal but keep it procedural
   });
-  const matRail = new THREE.MeshPhysicalMaterial({
-    map: woodTex, color: 0x6e2c18,
-    roughness: 0.25, metalness: 0.05,
-    clearcoat: 0.85, clearcoatRoughness: 0.14,
+  const matRail = new THREE.MeshStandardMaterial({
+    map: woodTex, color: 0x7c3018,
+    roughness: 0.32, metalness: 0.08,
   });
   const matLeather = new THREE.MeshStandardMaterial({
-    color: 0xc89050, roughness: 0.50, metalness: 0.06,
+    color: 0xd69e5c, roughness: 0.45, metalness: 0.05,
   });
   const matPocketWell = new THREE.MeshBasicMaterial({ color: 0x010101, side: THREE.BackSide });
   const matNet = new THREE.MeshBasicMaterial({
@@ -431,28 +430,29 @@ export function createRealisticTable3D(config, S = 0.01) {
     netMesh.position.set(pos.x, -0.90, pos.z);
     group.add(netMesh);
 
-    // Leather plate sitting cleanly on the wooden rail (not overlapping felt)
+    // Solid leather pocket hood sitting flush with the wooden rails
     if (p.type === 'corner') {
       const ax = pos.x < 0 ? -1 : 1;
       const az = pos.z < 0 ? -1 : 1;
-      const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(pR + 0.36, pR + 0.40, RAIL_H * 1.04, 24, 1, false, 0, Math.PI * 0.65),
+      // Corner block that bridges the end rail and side rail cleanly
+      const hood = new THREE.Mesh(
+        new THREE.CylinderGeometry(pR + 0.52, pR + 0.56, RAIL_H, 24),
         matLeather
       );
-      plate.position.set(pos.x + ax * 0.38, RAIL_H * 0.5 - 0.3, pos.z + az * 0.38);
-      plate.rotation.y = Math.atan2(-ax, -az) - Math.PI * 0.325;
-      plate.castShadow = true;
-      group.add(plate);
+      hood.position.set(pos.x + ax * 0.46, RAIL_H * 0.5 - 0.3, pos.z + az * 0.46);
+      hood.castShadow = true;
+      hood.receiveShadow = true;
+      group.add(hood);
     } else {
       const ax = pos.x < 0 ? -1 : 1;
-      const plate = new THREE.Mesh(
-        new THREE.CylinderGeometry(pR + 0.28, pR + 0.32, RAIL_H * 1.04, 20, 1, false, 0, Math.PI),
+      const hood = new THREE.Mesh(
+        new THREE.CylinderGeometry(pR + 0.34, pR + 0.38, RAIL_H, 20),
         matLeather
       );
-      plate.position.set(pos.x + ax * 0.45, RAIL_H * 0.5 - 0.3, pos.z);
-      plate.rotation.y = ax < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
-      plate.castShadow = true;
-      group.add(plate);
+      hood.position.set(pos.x + ax * 0.55, RAIL_H * 0.5 - 0.3, pos.z);
+      hood.castShadow = true;
+      hood.receiveShadow = true;
+      group.add(hood);
     }
 
     // Brass rim ring around pocket opening

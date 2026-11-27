@@ -61,8 +61,9 @@ export function createRenderer3D(container, config) {
   });
 
   // ─── Lighting ───────────────────────────────────────────────────────────────
-  // Ambient sky/ground
-  scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x0a0608, 0.55));
+  // Ambient sky/ground + soft fill so mahogany rails show rich wood color
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+  scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x2a140a, 0.75));
 
   // Main overhead directional (casts shadows)
   const sun = new THREE.DirectionalLight(0xfff8ee, 1.35);
