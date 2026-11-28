@@ -27,7 +27,6 @@ const btnJoin = document.getElementById('btn-join');
 const btnReset = document.getElementById('btn-reset');
 const btnView = document.getElementById('btn-view');
 const btnCam = document.getElementById('btn-cam');
-const btnPlaceCue = document.getElementById('btn-place-cue');
 const scoresListEl = document.getElementById('scores-list');
 const turnStatusEl = document.getElementById('turn-status');
 
@@ -89,17 +88,19 @@ function updateScoreboard(message = '') {
     turnStatusEl.textContent = `ตา P${rulesState.currentPlayer + 1} • เป้า: ${target}${message ? ` (${message})` : ''}`;
   }
   const canPlace = rulesState.cueInD && !isPlaying && isMyTurn() && rulesState.phase !== 'finished';
-  btnPlaceCue.style.display = canPlace ? 'inline-block' : 'none';
+  // ไม่มีปุ่ม btn-place-cue อีกต่อไป — placing mode เปิดอัตโนมัติ
+  if (canPlace && !placingCue) setPlacingCue(true);
   if (!canPlace && placingCue) setPlacingCue(false);
 }
 
 function setPlacingCue(val) {
   placingCue = val;
   input.setPlacingMode(val);
-  btnPlaceCue.textContent = val ? 'วางเสร็จแล้ว' : 'วางลูกขาว';
-  btnPlaceCue.className = val ? '' : 'secondary';
-  if (use3D) {
-    renderer3D.setCameraMode(val ? 'top' : CAM_MODES[camIdx]);
+  // แสดง cursor มือเมื่อวางลูกขาว (คงมุมกล้องเดิม ไม่สลับเป็นมุมสูง)
+  if (val) {
+    canvasWrap.classList.add('placing-cue');
+  } else {
+    canvasWrap.classList.remove('placing-cue');
   }
   renderer.draw(balls, isPlaying ? null : input.getAimState());
 }
@@ -161,7 +162,7 @@ function applyRespot(targetBalls, respotColors, cueInD) {
 }
 
 function isMyTurn() {
-  return myPlayerIndex === rulesState.currentPlayer;
+  return !net || myPlayerIndex === rulesState.currentPlayer;
 }
 
 // ── Playback ─────────────────────────────────────────────────────────────────
@@ -179,7 +180,13 @@ function playTrace(trace, events, finalState) {
     const renderBalls = balls.map((b, i) => ({ ...b, x: snap[i].x, y: snap[i].y, pocketed: snap[i].pocketed }));
     renderer.draw(renderBalls, null);
 
-    if (idx < trace.length - 1) {
+    // จบทันทีเมื่อทุกลูกหยุดนิ่งใกล้ตำแหน่งสุดท้าย (ไม่ต้องรอหาง trace ที่ขยับน้อยกว่า 0.15 mm)
+    const visuallyStopped = snap.every((b, i) =>
+      b.pocketed === finalState[i].pocketed &&
+      Math.hypot(b.x - finalState[i].x, b.y - finalState[i].y) < 0.15
+    );
+
+    if (idx < trace.length - 1 && !visuallyStopped) {
       requestAnimationFrame(frame);
     } else {
       balls = finalState;
@@ -246,6 +253,7 @@ createDebugPanel(CONFIG, () => {
 const input = createInput(canvasWrap, CONFIG, {
   onAimChange(aimState) { if (!isPlaying) renderer.draw(balls, aimState); },
   onMoveCue(dx, dy) { if (placingCue && !isPlaying) moveCueInD(dx, dy); },
+  onMoveCueEnd() { if (placingCue) setPlacingCue(false); },
   onShoot(shot) {
     if (!isMyTurn() && net) return; // online: เฉพาะตาของตัวเอง
     if (placingCue) setPlacingCue(false);
@@ -258,11 +266,6 @@ const input = createInput(canvasWrap, CONFIG, {
 window.addEventListener('resize', () => {
   renderer.resize();
   if (!isPlaying) renderer.draw(balls, input.getAimState());
-});
-
-btnPlaceCue.addEventListener('click', () => {
-  if (isPlaying || !rulesState.cueInD) return;
-  setPlacingCue(!placingCue);
 });
 
 btnView.addEventListener('click', () => {

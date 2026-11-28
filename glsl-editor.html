@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLSL Shader Editor</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glslEditor/build/glslEditor.css" />
+  <style>
+    body { margin: 0; background: #1e1e1e; color: #fff; font-family: sans-serif; }
+    #glsl_editor { width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="glsl_editor"></div>
+  <script src="https://cdn.jsdelivr.net/npm/glslEditor/build/glslEditor.js"></script>
+  <script type="text/javascript">
+    const glslEditor = new GlslEditor('#glsl_editor', {
+      canvas_size: 500,
+      canvas_draggable: true,
+      theme: 'monokai',
+      multipleBuffers: true,
+      watchHash: true,
+      fileDrops: true,
+      menu: true,
+    });
+  </script>
+</body>
+</html>

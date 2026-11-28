@@ -30,38 +30,31 @@ function feltTexture() {
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
 
-  // Tournament green base
-  const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 600);
-  g.addColorStop(0,   '#1a7a3c');
-  g.addColorStop(0.5, '#0d6530');
-  g.addColorStop(1,   '#0a5c2b');
+  // Tournament green baize base (rich Snooker Star emerald)
+  const g = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, 620);
+  g.addColorStop(0,   '#168a32');
+  g.addColorStop(0.5, '#0e6923');
+  g.addColorStop(1,   '#094f19');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  // Cloth nap (deterministic)
+  // Fine directional cloth nap (deterministic)
   let seed = 1337;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  for (let i = 0; i < 22000; i++) {
-    ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.028)';
-    ctx.fillRect(rnd() * W, rnd() * H, rnd() > 0.7 ? 3 : 2, 1);
+  for (let i = 0; i < 36000; i++) {
+    ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.020)' : 'rgba(0,0,0,0.024)';
+    ctx.fillRect(rnd() * W, rnd() * H, 1, rnd() > 0.65 ? 3 : 2);
   }
 
-  // Shadow from cushions at all 4 edges
-  for (const [x0, y0, x1, y1] of [
-    [0, 0, 36, 0, 0, H],           // left
-    [W, 0, W - 36, 0, 0, H],       // right (overridden below)
-    [0, 0, 0, 36, W, 0],           // top
-    [0, H, 0, H - 36, W, H],       // bottom (overridden below)
-  ]) { void x0; }
-
+  // Subtle ambient occlusion under cushion noses at all 4 edges
   const edges = [
-    { x1: 0, y1: H / 2, x2: 36, y2: H / 2 },   // left
-    { x1: W, y1: H / 2, x2: W - 36, y2: H / 2 }, // right
-    { x1: W / 2, y1: 0, x2: W / 2, y2: 36 },     // top
-    { x1: W / 2, y1: H, x2: W / 2, y2: H - 36 }, // bottom
+    { x1: 0, y1: H / 2, x2: 32, y2: H / 2 },
+    { x1: W, y1: H / 2, x2: W - 32, y2: H / 2 },
+    { x1: W / 2, y1: 0, x2: W / 2, y2: 32 },
+    { x1: W / 2, y1: H, x2: W / 2, y2: H - 32 },
   ];
   for (const e of edges) {
     const eg = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
-    eg.addColorStop(0, 'rgba(0,0,0,0.44)');
+    eg.addColorStop(0, 'rgba(0,0,0,0.42)');
     eg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = eg;
     ctx.fillRect(0, 0, W, H);
@@ -73,30 +66,113 @@ function feltTexture() {
   return t;
 }
 
-function woodTexture() {
+function feltBumpTexture() {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 256;
+  c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#9e4424'; ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 4242;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 16000; i++) {
+    const v = Math.floor(110 + rnd() * 36);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rnd() * 256, rnd() * 256, 1, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8, 16);
+  return t;
+}
+
+function woodTexture() {
+  const W = 1024, H = 512;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  // Deep dark espresso mahogany base gradient
+  const base = ctx.createLinearGradient(0, 0, 0, H);
+  base.addColorStop(0,   '#4a1d10');
+  base.addColorStop(0.5, '#38140a');
+  base.addColorStop(1,   '#260c05');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, W, H);
+
   let seed = 7777;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  // Mahogany grain lines
-  for (let i = 0; i < 320; i++) {
-    const y = rnd() * 256;
-    const h = 1 + rnd() * 3;
-    const alpha = 0.14 + rnd() * 0.22;
-    ctx.fillStyle = rnd() > 0.4
-      ? `rgba(65,18,6,${alpha})`
-      : `rgba(245,155,105,${alpha * 0.65})`;
-    ctx.fillRect(0, y, 512, h);
-  }
-  // Gloss highlight
-  const gl = ctx.createLinearGradient(0, 0, 0, 256);
-  gl.addColorStop(0,   'rgba(255,160,80,0.08)');
-  gl.addColorStop(0.5, 'rgba(255,160,80,0)');
-  gl.addColorStop(1,   'rgba(255,160,80,0.05)');
-  ctx.fillStyle = gl; ctx.fillRect(0, 0, 512, 256);
 
+  // Organic wavy mahogany grain lines
+  for (let i = 0; i < 420; i++) {
+    const y0 = rnd() * H;
+    const amp = 2 + rnd() * 7;
+    const freq = 0.004 + rnd() * 0.010;
+    const phase = rnd() * Math.PI * 2;
+    const alpha = 0.09 + rnd() * 0.18;
+    ctx.strokeStyle = rnd() > 0.38
+      ? `rgba(38,10,3,${alpha})`
+      : `rgba(215,120,70,${alpha * 0.55})`;
+    ctx.lineWidth = 0.8 + rnd() * 2.4;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const y = y0 + Math.sin(x * freq + phase) * amp;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Fine wood pores
+  for (let i = 0; i < 3500; i++) {
+    ctx.fillStyle = 'rgba(25,6,2,0.16)';
+    ctx.fillRect(rnd() * W, rnd() * H, 4 + rnd() * 10, 1);
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+function woodBumpTexture() {
+  const W = 512, H = 256;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, W, H);
+  let seed = 8888;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 240; i++) {
+    const y = rnd() * H;
+    const v = rnd() > 0.5 ? 105 : 148;
+    ctx.fillStyle = `rgba(${v},${v},${v},0.35)`;
+    ctx.fillRect(0, y, W, 1 + rnd() * 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function leatherTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  // Warm cream-tan tournament pocket leather
+  ctx.fillStyle = '#c9a97c';
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 5150;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 6000; i++) {
+    const x = rnd() * 256;
+    const y = rnd() * 256;
+    const r = 0.8 + rnd() * 1.6;
+    ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,250,240,0.16)' : 'rgba(120,95,65,0.12)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -108,7 +184,7 @@ function carpetTexture() {
   c.width = 512; c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 340);
-  g.addColorStop(0, '#3e62c4'); g.addColorStop(0.65, '#2c4898'); g.addColorStop(1, '#1e326e');
+  g.addColorStop(0, '#8e262d'); g.addColorStop(0.65, '#69181e'); g.addColorStop(1, '#3d0b0f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
   let seed = 9001;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -152,20 +228,21 @@ function makeCushion(len, d, h, jawL, jawR, mat) {
   // Shape in XY plane (we'll rotate so Y→up after extrude):
   // face of cushion at y=0 (facing the playing area)
   // back of cushion at y=d (against the rail)
-  // trapezoid: face is shorter (beveled at both ends), back is full length
+  // Smoothly curved pocket jaws at both ends (like real snooker cushions)
   const shape = new THREE.Shape();
   shape.moveTo(jawL,       0);       // face-start
   shape.lineTo(len - jawR, 0);       // face-end
-  shape.lineTo(len,        d);       // back-end
+  shape.quadraticCurveTo(len - jawR * 0.22, d * 0.15, len, d); // curved right jaw
   shape.lineTo(0,          d);       // back-start
+  shape.quadraticCurveTo(jawL * 0.22, d * 0.15, jawL, 0);      // curved left jaw
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: h,
     bevelEnabled: true,
-    bevelThickness: 0.025,
-    bevelSize: 0.025,
-    bevelSegments: 2,
+    bevelThickness: 0.035,
+    bevelSize: 0.03,
+    bevelSegments: 4,
   });
   // Extrude goes +Z; rotate so it lies in the XZ plane and stands up in Y
   geo.rotateX(-Math.PI / 2);
@@ -217,30 +294,56 @@ export function createRealisticTable3D(config, S = 0.01) {
   const group = new THREE.Group();
 
   // ─── Materials ───────────────────────────────────────────────────────────────
-  const feltTex = feltTexture();
-  const woodTex = woodTexture();
-  const carpetTex = carpetTexture();
+  const feltTex     = feltTexture();
+  const feltBumpTex = feltBumpTexture();
+  const woodTex     = woodTexture();
+  const woodBumpTex = woodBumpTexture();
+  const leatherTex  = leatherTexture();
+  const carpetTex   = carpetTexture();
 
-  const matFelt = new THREE.MeshStandardMaterial({
-    map: feltTex, roughness: 0.90, metalness: 0.0,
+  const matFelt = new THREE.MeshPhysicalMaterial({
+    map: feltTex,
+    bumpMap: feltBumpTex,
+    bumpScale: 0.004,
+    roughness: 0.86,
+    metalness: 0.0,
+    sheen: 0.45,
+    sheenRoughness: 0.65,
+    sheenColor: new THREE.Color(0x38d454),
   });
-  const matCushion = new THREE.MeshStandardMaterial({
-    color: 0x127834, roughness: 0.78, metalness: 0.02,
+  const matCushion = new THREE.MeshPhysicalMaterial({
+    color: 0x168a2e,
+    roughness: 0.76,
+    metalness: 0.02,
+    sheen: 0.35,
+    sheenRoughness: 0.65,
+    sheenColor: new THREE.Color(0x38d454),
   });
   const matRail = new THREE.MeshPhysicalMaterial({
-    map: woodTex, color: 0xffffff,
-    roughness: 0.28, metalness: 0.05,
-    clearcoat: 0.65, clearcoatRoughness: 0.18,
+    map: woodTex,
+    bumpMap: woodBumpTex,
+    bumpScale: 0.010,
+    color: 0xffffff,
+    roughness: 0.18,
+    metalness: 0.04,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 0.95,
   });
   const matLeather = new THREE.MeshStandardMaterial({
-    color: 0xc48647, roughness: 0.52, metalness: 0.05,
+    map: leatherTex,
+    color: 0xffffff,
+    roughness: 0.48,
+    metalness: 0.02,
   });
   const matPocketWell = new THREE.MeshBasicMaterial({ color: 0x010101, side: THREE.BackSide });
   const matNet = new THREE.MeshBasicMaterial({
-    color: 0x111111, transparent: true, opacity: 0.55, side: THREE.DoubleSide,
+    color: 0xb89f78, transparent: true, opacity: 0.65, side: THREE.DoubleSide,
   });
-  const matCabinet = new THREE.MeshStandardMaterial({ color: 0x4a1d0d, roughness: 0.45 });
-  const matBrass = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.72 });
+  const matCabinet = new THREE.MeshStandardMaterial({ color: 0x3b1609, roughness: 0.42 });
+  const matBrass = new THREE.MeshStandardMaterial({
+    color: 0xd8b448, roughness: 0.22, metalness: 0.82, envMapIntensity: 1.0,
+  });
 
   // ─── 1. SLATE BED + FELT ─────────────────────────────────────────────────────
   // The playing surface is at y=0. The slate slab sits below it.
@@ -344,66 +447,91 @@ export function createRealisticTable3D(config, S = 0.01) {
   // Left-Top segment: z goes from -hh+CORNER_OFF → -MID_OFF  (runs in +Z direction)
   const cLT = makeCushion(sideLen, CUSH_D, CUSH_H, JAW_CORNER, JAW_MIDDLE, matCushion);
   cLT.rotation.y = -Math.PI / 2;
-  cLT.position.set(-hw, 0, -hh + CORNER_OFF);
+  cLT.position.set(-hw - CUSH_D, 0, -hh + CORNER_OFF);
   group.add(cLT);
 
   // Left-Bottom segment: z goes from +MID_OFF → +hh-CORNER_OFF
   const cLB = makeCushion(sideLen, CUSH_D, CUSH_H, JAW_MIDDLE, JAW_CORNER, matCushion);
   cLB.rotation.y = -Math.PI / 2;
-  cLB.position.set(-hw, 0, MID_OFF);
+  cLB.position.set(-hw - CUSH_D, 0, MID_OFF);
   group.add(cLB);
 
   // Right-Top segment: z goes from -hh+CORNER_OFF → -MID_OFF
   const cRT = makeCushion(sideLen, CUSH_D, CUSH_H, JAW_MIDDLE, JAW_CORNER, matCushion);
   cRT.rotation.y = Math.PI / 2;
-  cRT.position.set(hw, 0, -MID_OFF);
+  cRT.position.set(hw + CUSH_D, 0, -MID_OFF);
   group.add(cRT);
 
   // Right-Bottom segment: z goes from +MID_OFF → +hh-CORNER_OFF
   const cRB = makeCushion(sideLen, CUSH_D, CUSH_H, JAW_CORNER, JAW_MIDDLE, matCushion);
   cRB.rotation.y = Math.PI / 2;
-  cRB.position.set(hw, 0, hh - CORNER_OFF);
+  cRB.position.set(hw + CUSH_D, 0, hh - CORNER_OFF);
   group.add(cRB);
 
-  // ─── 4. WOODEN RAILS (4 sides, split at middle pockets) ─────────────────────
-  //
-  // Each rail is a BoxGeometry, positioned just outside the cushion back.
-  // The rail face is at cushion back position: hw+CUSH_D (or hh+CUSH_D for ends).
-  // Rails do NOT cover pocket openings (they stop at CORNER_OFF / MID_OFF from each pocket).
-
+  // ─── 4. WOODEN RAILS (beveled mahogany with 45° mitered corners) ──────────────
   const railFaceX = hw + CUSH_D;   // inner face of side rail
   const railFaceZ = hh + CUSH_D;   // inner face of end rail
-  const railCenterX = railFaceX + RAIL_W / 2;
-  const railCenterZ = railFaceZ + RAIL_W / 2;
 
-  // End rails (top and bottom) — single piece each, full width
-  const endRailW = tw + CUSH_D * 2 + RAIL_W * 2;  // spans the whole width
+  function makeBeveledRail(innerLen, outerLen, width, height, miterStart, miterEnd) {
+    // Shape in XY: y=0 is inner edge, y=-width is outer edge.
+    // After rotateX(-PI/2), y=-width maps to +Z (outward from table).
+    const shape = new THREE.Shape();
+    const x0 = miterStart ? -width : 0;
+    const x1 = miterEnd ? innerLen + width : innerLen;
+    shape.moveTo(0, 0);
+    shape.lineTo(innerLen, 0);
+    shape.lineTo(x1, -width);
+    shape.lineTo(x0, -width);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: height - 0.04,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.025,
+      bevelSegments: 2,
+    });
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, matRail);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  // End rails (top and bottom) — mitered at both ends
+  const endInnerLen = tw + CUSH_D * 2;
   for (const sz of [-1, 1]) {
-    const r = new THREE.Mesh(
-      new THREE.BoxGeometry(endRailW, RAIL_H, RAIL_W),
-      matRail
-    );
-    r.position.set(0, RAIL_H * 0.5 - 0.3, sz * railCenterZ);
-    r.castShadow = true; r.receiveShadow = true;
+    const r = makeBeveledRail(endInnerLen, endInnerLen + RAIL_W * 2, RAIL_W, RAIL_H, true, true);
+    if (sz > 0) {
+      r.position.set(-railFaceX, -0.30, railFaceZ);
+    } else {
+      r.rotation.y = Math.PI;
+      r.position.set(railFaceX, -0.30, -railFaceZ);
+    }
     group.add(r);
   }
 
-  // Side rails — 2 halves each side (split at middle pocket gap)
-  // Each half: from CORNER_OFF → MID_OFF  (measuring from table end)
-  const sideRailLen = sideLen;  // same as cushion segment
+  // Side rails — 2 halves each side (mitered at corner pocket, straight at middle pocket)
+  const sideInnerLen = hh + CUSH_D - MID_OFF;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      // sz=-1: upper half (from corner-top pocket to middle pocket)
-      // sz=+1: lower half (from middle pocket to corner-bottom pocket)
-      const centerZ = sz < 0
-        ? -(hh - CORNER_OFF) + sideLen / 2        // upper half center
-        : (MID_OFF) + sideLen / 2;                // lower half center
-      const r = new THREE.Mesh(
-        new THREE.BoxGeometry(RAIL_W, RAIL_H, sideRailLen),
-        matRail
+      // sz = -1: upper half (from corner-top to middle pocket)
+      // sz = +1: lower half (from middle pocket to corner-bottom)
+      const r = makeBeveledRail(
+        sideInnerLen,
+        sideInnerLen + RAIL_W,
+        RAIL_W,
+        RAIL_H,
+        sz < 0, // miter at start if upper half
+        sz > 0  // miter at end if lower half
       );
-      r.position.set(sx * railCenterX, RAIL_H * 0.5 - 0.3, centerZ);
-      r.castShadow = true; r.receiveShadow = true;
+      if (sx < 0) {
+        r.rotation.y = -Math.PI / 2;
+        r.position.set(-railFaceX, -0.30, sz < 0 ? -railFaceZ : MID_OFF);
+      } else {
+        r.rotation.y = Math.PI / 2;
+        r.position.set(railFaceX, -0.30, sz < 0 ? -MID_OFF : railFaceZ);
+      }
       group.add(r);
     }
   }
@@ -421,11 +549,11 @@ export function createRealisticTable3D(config, S = 0.01) {
     shape.closePath();
 
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: height,
+      depth: height - 0.08,
       bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.02,
-      bevelSegments: 2,
+      bevelThickness: 0.08,
+      bevelSize: 0.05,
+      bevelSegments: 5,
     });
     geo.rotateX(-Math.PI / 2);
     const mesh = new THREE.Mesh(geo, mat);
@@ -438,55 +566,65 @@ export function createRealisticTable3D(config, S = 0.01) {
     const pos = to3D(p.x, p.y);
     const pR  = p.type === 'corner' ? cpR : mpR;
 
-    // Visible black pocket opening flush above felt
-    const holeDisc = new THREE.Mesh(new THREE.CircleGeometry(pR, 32), matPocketBlack);
+    // ── Curved felt lip that dips INTO the pocket opening ──────────────────────
+    // Build a LatheGeometry profile: flat from pR*1.6 inward, then curves down
+    // into the hole like real baize wrapping over the pocket edge.
+    const lipPts = [];
+    const lipSegs = 20;
+    for (let i = 0; i <= lipSegs; i++) {
+      const t = i / lipSegs;
+      // r goes from pR*1.5 (outer flat) to pR*0.85 (inner edge of hole)
+      const r = pR * 1.5 - t * (pR * 0.65);
+      // y dips from 0 (felt level) down to -pR*0.55 (inside of hole)
+      const y = -t * t * pR * 0.55;
+      lipPts.push(new THREE.Vector2(r, y));
+    }
+    const lipGeo = new THREE.LatheGeometry(lipPts, 40);
+    const lipMesh = new THREE.Mesh(lipGeo, matFelt);
+    lipMesh.position.set(pos.x, 0.002, pos.z);
+    lipMesh.receiveShadow = true;
+    group.add(lipMesh);
+
+    // Black hole disc just below the lip tip
+    const holeDisc = new THREE.Mesh(new THREE.CircleGeometry(pR * 0.88, 32), matPocketBlack);
     holeDisc.rotation.x = -Math.PI / 2;
-    holeDisc.position.set(pos.x, 0.006, pos.z);
+    holeDisc.position.set(pos.x, -pR * 0.52, pos.z);
     group.add(holeDisc);
 
     // Black pocket well (cylinder going down)
     const well = new THREE.Mesh(
-      new THREE.CylinderGeometry(pR, pR * 0.78, 1.2, 28),
+      new THREE.CylinderGeometry(pR * 0.88, pR * 0.68, 1.4, 32),
       matPocketWell
     );
-    well.position.set(pos.x, -0.6, pos.z);
+    well.position.set(pos.x, -0.72, pos.z);
     group.add(well);
 
     // Pocket net (simple disc)
     const netMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(pR * 0.80, 20),
+      new THREE.CircleGeometry(pR * 0.68, 20),
       matNet
     );
     netMesh.rotation.x = -Math.PI / 2;
-    netMesh.position.set(pos.x, -0.90, pos.z);
+    netMesh.position.set(pos.x, -1.10, pos.z);
     group.add(netMesh);
 
-    // Flush leather pocket plates matching Snooker 19 rail silhouette
+    // Leather pocket plate (cream/ivory, sits at rail level, wraps outside the hole)
     if (p.type === 'corner') {
       const ax = pos.x < 0 ? -1 : 1;
       const az = pos.z < 0 ? -1 : 1;
-      const plate = makePocketPlate(pR * 0.95, pR + 0.58, Math.PI * 0.95, RAIL_H, matLeather);
-      plate.position.set(pos.x + ax * 0.18, -0.3, pos.z + az * 0.18);
-      // Orient the solid back of the U-shape directly toward the outer corner (ax, az)
+      const plate = makePocketPlate(pR * 1.0, pR + 0.62, Math.PI * 0.92, RAIL_H, matLeather);
+      plate.position.set(pos.x + ax * 0.20, -0.28, pos.z + az * 0.20);
       plate.rotation.y = Math.atan2(ax, az) - Math.PI / 2;
       group.add(plate);
     } else {
       const ax = pos.x < 0 ? -1 : 1;
-      const plate = makePocketPlate(pR * 0.95, pR + 0.32, Math.PI * 0.95, RAIL_H, matLeather);
-      plate.position.set(pos.x + ax * 0.22, -0.3, pos.z);
-      // Orient the solid back directly toward the outer side rail (+X or -X)
+      const plate = makePocketPlate(pR * 1.0, pR + 0.36, Math.PI * 0.92, RAIL_H, matLeather);
+      plate.position.set(pos.x + ax * 0.24, -0.28, pos.z);
       plate.rotation.y = ax > 0 ? 0 : Math.PI;
       group.add(plate);
     }
 
-    // Brass rim ring around pocket opening
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(pR, 0.035, 8, 28),
-      matBrass
-    );
-    rim.rotation.x = Math.PI / 2;
-    rim.position.set(pos.x, 0.015, pos.z);
-    group.add(rim);
+    // No brass rim — matches Snooker Star style (leather flush, no metallic ring)
   }
 
   // ─── 6. TABLE CABINET + LEGS ─────────────────────────────────────────────────
@@ -502,12 +640,12 @@ export function createRealisticTable3D(config, S = 0.01) {
   cabinet.castShadow = true;
   group.add(cabinet);
 
-  // Brass trim strip at top of cabinet
+  // Brass trim strip at bottom edge of rails (tucked under cabinet, never peeking between cushion & rail)
   const brassTrim = new THREE.Mesh(
-    new THREE.BoxGeometry(cabinetW - 0.2, 0.08, cabinetH - 0.2),
+    new THREE.BoxGeometry(cabinetW - 0.6, 0.08, cabinetH - 0.6),
     matBrass
   );
-  brassTrim.position.set(0, -0.28, 0);
+  brassTrim.position.set(0, -0.36, 0);
   group.add(brassTrim);
 
   // 6 Legs

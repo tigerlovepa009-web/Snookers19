@@ -72,61 +72,7 @@
         height: 100%;
         touch-action: none;
       }
-      #controls {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 14px;
-        background: #1b2228;
-        border-top: 1px solid #2d3748;
-        z-index: 10;
-      }
-      .control-group {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        flex: 1;
-      }
-      .control-group label {
-        font-size: 11px;
-        color: #94a3b8;
-        display: flex;
-        justify-content: space-between;
-      }
-      input[type="range"] {
-        width: 100%;
-        accent-color: #10b981;
-        touch-action: none;
-      }
-      #spin-pad {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 35% 35%, #ffffff, #cbd5e1);
-        border: 2px solid #475569;
-        position: relative;
-        flex-shrink: 0;
-        touch-action: none;
-        cursor: crosshair;
-      }
-      #spin-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: #ef4444;
-        border: 1.5px solid #fff;
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        pointer-events: none;
-      }
-      #btn-shoot {
-        padding: 12px 18px;
-        font-size: 15px;
-        flex-shrink: 0;
-      }
+      /* Removed: #controls, .control-group, #spin-pad, #spin-dot, #btn-shoot */
       #debug-panel {
         display: none;
         position: absolute;
@@ -196,7 +142,65 @@
         background: #334155; color: #94a3b8;
         flex-shrink: 0;
       }
-      #net-badge.online { background: #064e3b; color: #34d399; }
+      /* Hand cursor when placing cue ball */
+      #canvas-wrap.placing-cue { cursor: grab; }
+      #canvas-wrap.placing-cue:active { cursor: grabbing; }
+      /* Right-side vertical Cue Pull-Back Power Control */
+      #cue-power-wrap {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        z-index: 15;
+        touch-action: none;
+        user-select: none;
+      }
+      #cue-power-pct {
+        font-size: 11px;
+        font-weight: 700;
+        color: #f8fafc;
+        background: rgba(15, 23, 42, 0.8);
+        padding: 2px 6px;
+        border-radius: 6px;
+        min-width: 38px;
+        text-align: center;
+      }
+      #cue-power-track {
+        width: 40px;
+        height: 200px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1.5px solid #475569;
+        border-radius: 20px;
+        position: relative;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        display: flex;
+        justify-content: center;
+      }
+      #cue-power-track:active { cursor: grabbing; }
+      #cue-power-fill {
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 0%;
+        background: linear-gradient(180deg, #10b981, #f59e0b 60%, #ef4444);
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      #cue-power-stick {
+        width: 10px;
+        height: 150px;
+        margin-top: 8px;
+        border-radius: 5px;
+        background: linear-gradient(180deg, #3b82f6 0%, #3b82f6 5%, #f8fafc 5%, #f8fafc 9%, #e6c697 9%, #d4a66a 55%, #3b1d0e 55%, #1e0d05 100%);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        pointer-events: none;
+        transition: transform 0.08s ease-out;
+      }
     </style>
   </head>
   <body>
@@ -219,7 +223,6 @@
       <div id="hud">
         <div class="title">🎱 Snooker</div>
         <div class="actions">
-          <button id="btn-place-cue" style="display:none">วางลูกขาว</button>
           <button id="btn-view">3D ✓</button>
           <button id="btn-cam" class="secondary">กล้อง: เล็ง</button>
           <button id="btn-debug" class="secondary">จูนฟิสิกส์</button>
@@ -236,6 +239,13 @@
       </div>
       <div id="canvas-wrap">
         <canvas id="table-canvas"></canvas>
+        <div id="cue-power-wrap" title="ลากลงแล้วปล่อยเพื่อแทง">
+          <div id="cue-power-pct">0%</div>
+          <div id="cue-power-track">
+            <div id="cue-power-fill"></div>
+            <div id="cue-power-stick"></div>
+          </div>
+        </div>
         <div id="debug-panel">
           <div id="debug-sliders"></div>
           <div class="debug-actions">
@@ -244,18 +254,13 @@
           </div>
         </div>
       </div>
-      <div id="controls">
-        <div class="control-group">
-          <label>มุมละเอียด <span id="angle-val">90°</span></label>
-          <input id="fine-angle" type="range" min="-15" max="15" step="0.2" value="0" />
-          <label>แรง <span id="power-val">50%</span></label>
-          <input id="power-slider" type="range" min="5" max="100" step="1" value="50" />
-        </div>
-        <div id="spin-pad" title="จุดกระทบลูกขาว (สปิน)">
-          <div id="spin-dot"></div>
-        </div>
-        <button id="btn-shoot">แทง!</button>
-      </div>
+      <!-- hidden elements kept for JS references -->
+      <span id="angle-val" style="display:none">90°</span>
+      <span id="power-val" style="display:none">50%</span>
+      <input id="fine-angle" type="range" min="-15" max="15" step="0.2" value="0" style="display:none" />
+      <input id="power-slider" type="range" min="5" max="100" step="1" value="50" style="display:none" />
+      <div id="spin-pad" style="display:none"><div id="spin-dot"></div></div>
+      <button id="btn-shoot" style="display:none">แทง!</button>
     </div>
     <script type="module" src="/src/main.js"></script>
     <link rel="manifest" href="./manifest.json" />

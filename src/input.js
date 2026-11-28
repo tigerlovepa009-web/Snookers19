@@ -12,6 +12,10 @@ export function createInput(canvas, config, callbacks) {
   const spinDot = document.getElementById('spin-dot');
   const btnShoot = document.getElementById('btn-shoot');
   const btnZoom = document.getElementById('btn-zoom');
+  const cueTrack = document.getElementById('cue-power-track');
+  const cueStick = document.getElementById('cue-power-stick');
+  const cueFill = document.getElementById('cue-power-fill');
+  const cuePct = document.getElementById('cue-power-pct');
 
   const R = config.ball.radius;
   const maxOffset = config.physics.maxTipOffsetRatio * R;
@@ -26,6 +30,7 @@ export function createInput(canvas, config, callbacks) {
   let placingMode = false;
 
   let draggingAim = false;
+  let movedInPlaceMode = false;
   let lastPointerX = 0;
   let lastPointerY = 0;
 
@@ -57,6 +62,7 @@ export function createInput(canvas, config, callbacks) {
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     if (placingMode) {
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) movedInPlaceMode = true;
       callbacks.onMoveCue?.(dx, dy);
     } else {
       baseTheta -= dx * 0.006;
@@ -66,6 +72,10 @@ export function createInput(canvas, config, callbacks) {
 
   canvas.addEventListener('pointerup', () => {
     draggingAim = false;
+    if (placingMode && movedInPlaceMode) {
+      movedInPlaceMode = false;
+      callbacks.onMoveCueEnd?.();
+    }
   });
   canvas.addEventListener('pointercancel', () => {
     draggingAim = false;
@@ -129,6 +139,59 @@ export function createInput(canvas, config, callbacks) {
     if (!enabled) return;
     callbacks.onShoot?.({ theta: getTheta(), power, a, b });
   });
+
+  // 6. ลากไม้คิวด้านขวาลงแล้วปล่อยเพื่อแทง (Pull-back & Release)
+  if (cueTrack && cueStick && cueFill && cuePct) {
+    let pullingCue = false;
+    let pullStartY = 0;
+    let pullPower = 0;
+
+    const resetCueUI = () => {
+      cueStick.style.transform = 'translateY(0px)';
+      cueFill.style.height = '0%';
+      cuePct.textContent = '0%';
+    };
+
+    cueTrack.addEventListener('pointerdown', (e) => {
+      if (!enabled) return;
+      pullingCue = true;
+      pullStartY = e.clientY;
+      pullPower = 0;
+      cueStick.style.transition = 'none';
+      cueTrack.setPointerCapture(e.pointerId);
+    });
+
+    cueTrack.addEventListener('pointermove', (e) => {
+      if (!enabled || !pullingCue) return;
+      const dy = Math.max(0, e.clientY - pullStartY);
+      const maxPull = 140;
+      pullPower = Math.min(1, dy / maxPull);
+      power = Math.max(0.05, pullPower);
+      powerEl.value = Math.round(power * 100);
+      cueStick.style.transform = `translateY(${Math.round(pullPower * 120)}px)`;
+      cueFill.style.height = `${Math.round(pullPower * 100)}%`;
+      cuePct.textContent = `${Math.round(pullPower * 100)}%`;
+      emitChange();
+    });
+
+    const releaseCue = () => {
+      if (!pullingCue) return;
+      pullingCue = false;
+      cueStick.style.transition = 'transform 0.08s ease-out';
+      const shotPower = pullPower;
+      resetCueUI();
+      if (enabled && shotPower >= 0.05) {
+        callbacks.onShoot?.({ theta: getTheta(), power: shotPower, a, b });
+      }
+    };
+
+    cueTrack.addEventListener('pointerup', releaseCue);
+    cueTrack.addEventListener('pointercancel', () => {
+      pullingCue = false;
+      cueStick.style.transition = 'transform 0.08s ease-out';
+      resetCueUI();
+    });
+  }
 
   emitChange();
 

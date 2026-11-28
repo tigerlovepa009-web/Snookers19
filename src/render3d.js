@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPlayerCharacter } from './character.js';
 import { createRealisticTable3D, createContactShadowTexture } from './table3d.js';
 
@@ -30,8 +31,8 @@ export function createRenderer3D(container, config) {
 
   // ─── Scene ──────────────────────────────────────────────────────────────────
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1e3a6e);
-  scene.fog = new THREE.FogExp2(0x1e3a6e, 0.008);
+  scene.background = new THREE.Color(0x2b090c);
+  scene.fog = new THREE.FogExp2(0x2b090c, 0.0075);
 
   // ─── Camera ─────────────────────────────────────────────────────────────────
   // FOV=58° for a generous Snooker-Star-like perspective
@@ -47,7 +48,14 @@ export function createRenderer3D(container, config) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
+
+  // Procedural arena/studio environment map for crisp reflections on balls, mahogany, and brass
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+  scene.environmentIntensity = 0.45;
+  pmrem.dispose();
   renderer.domElement.style.display = 'none';
   renderer.domElement.style.width  = '100%';
   renderer.domElement.style.height = '100%';
@@ -89,8 +97,8 @@ export function createRenderer3D(container, config) {
   sideFill.position.set(-14, 14, 18);
   scene.add(sideFill);
 
-  // Subtle fill from below (bounce light off carpet)
-  const fill = new THREE.PointLight(0x1a2a60, 4, 30, 2);
+  // Subtle fill from below (warm bounce light off burgundy carpet)
+  const fill = new THREE.PointLight(0x4a1216, 4, 30, 2);
   fill.position.set(0, -4, 0);
   scene.add(fill);
 
@@ -292,68 +300,80 @@ export function createRenderer3D(container, config) {
       cueGroup.rotation.set(0, Math.atan2(-dirX, -dirZ), 0);
       cueGroup.rotateX(-0.040);
 
-      // Main aim line (from cue ball forward 18 units)
-      const aimLen = 18;
+      // ── Real 2D circle-raycast for Ghost Ball & Aim Line ──────────────────
+      const ux = Math.cos(theta);
+      const uy = Math.sin(theta);
+      let bestT = Infinity;
+      let hitBall = null;
+
+      // 1. Check cushion bounds [R, W - R] x [R, H - R]
+      if (ux > 1e-6)  bestT = Math.min(bestT, (W - R - cueBall.x) / ux);
+      if (ux < -1e-6) bestT = Math.min(bestT, (R - cueBall.x) / ux);
+      if (uy > 1e-6)  bestT = Math.min(bestT, (H - R - cueBall.y) / uy);
+      if (uy < -1e-6) bestT = Math.min(bestT, (R - cueBall.y) / uy);
+      if (!Number.isFinite(bestT) || bestT < 0) bestT = 1800;
+
+      // 2. Check all active balls (radius sum = 2 * R)
+      const hitRadiusSq = (2 * R) * (2 * R);
+      for (const b of balls) {
+        if (b.pocketed || b.id === 'cue') continue;
+        const dx = b.x - cueBall.x;
+        const dy = b.y - cueBall.y;
+        const proj = dx * ux + dy * uy;
+        if (proj <= 0) continue;
+        const perpSq = dx * dx + dy * dy - proj * proj;
+        if (perpSq >= hitRadiusSq) continue;
+        const t = proj - Math.sqrt(hitRadiusSq - perpSq);
+        if (t > 0 && t < bestT) {
+          bestT = t;
+          hitBall = b;
+        }
+      }
+
+      const hitX = cueBall.x + ux * bestT;
+      const hitY = cueBall.y + uy * bestT;
+      const hPos = to3D(hitX, hitY);
+
+      // Main aim line (from cue ball to exact hit point)
       const aimPts = aimLine.geometry.attributes.position;
-      aimPts.setXYZ(0, cPos.x,              ballY, cPos.z);
-      aimPts.setXYZ(1, cPos.x + dirX * aimLen, ballY, cPos.z + dirZ * aimLen);
+      aimPts.setXYZ(0, cPos.x, ballY, cPos.z);
+      aimPts.setXYZ(1, hPos.x, ballY, hPos.z);
       aimPts.needsUpdate = true;
       aimLine.computeLineDistances();
       aimLine.visible = true;
 
-      // Ghost ball at aim intersection with first obstacle (simple: just show at mid-range)
-      const ghostDist = aimLen * 0.55;
-      ghostBall.position.set(
-        cPos.x + dirX * ghostDist,
-        ballY,
-        cPos.z + dirZ * ghostDist
-      );
-      ghostBall.visible = true;
+      if (hitBall) {
+        ghostBall.position.set(hPos.x, ballY, hPos.z);
+        ghostBall.visible = true;
 
-      // Deflection line: tangent direction (perpendicular to aim, Snooker-Star style)
-      // For simplicity show 90° tangent from ghost ball position
-      const tangX = -dirZ;  // perpendicular
-      const tangZ =  dirX;
-      const deflLen = 8;
-      const defPts = deflLine.geometry.attributes.position;
-      defPts.setXYZ(0, ghostBall.position.x, ballY, ghostBall.position.z);
-      defPts.setXYZ(1,
-        ghostBall.position.x + tangX * deflLen,
-        ballY,
-        ghostBall.position.z + tangZ * deflLen
-      );
-      defPts.needsUpdate = true;
-      deflLine.computeLineDistances();
-      deflLine.visible = true;
+        // Target ball direction line (from target ball center along impact normal)
+        const tPos = to3D(hitBall.x, hitBall.y);
+        const nx = tPos.x - hPos.x;
+        const nz = tPos.z - hPos.z;
+        const nLen = Math.hypot(nx, nz) || 1;
+        const targetLen = 5.5;
+        const defPts = deflLine.geometry.attributes.position;
+        defPts.setXYZ(0, tPos.x, ballY, tPos.z);
+        defPts.setXYZ(1, tPos.x + (nx / nLen) * targetLen, ballY, tPos.z + (nz / nLen) * targetLen);
+        defPts.needsUpdate = true;
+        deflLine.computeLineDistances();
+        deflLine.visible = true;
+      } else {
+        ghostBall.visible = false;
+        deflLine.visible  = false;
+      }
 
-      // Translucent cone (fan from cue ball to ghost ball ±15°)
-      const spread = 0.26; // radians (~15°)
-      const cv = coneGeo.attributes.position.array;
-      cv[0] = cPos.x; cv[1] = ballY; cv[2] = cPos.z;
-      cv[3] = cPos.x + (Math.cos(theta + spread)) * ghostDist;
-      cv[4] = ballY;
-      cv[5] = cPos.z + (-Math.sin(theta + spread)) * ghostDist;
-      cv[6] = cPos.x + (Math.cos(theta - spread)) * ghostDist;
-      cv[7] = ballY;
-      cv[8] = cPos.z + (-Math.sin(theta - spread)) * ghostDist;
-      coneGeo.attributes.position.needsUpdate = true;
-      coneGeo.computeBoundingSphere();
-      coneMesh.visible = true;
+      coneMesh.visible = false;
 
-      // Character: always hidden when in aim mode (never blocks view)
-      character.group.visible = cameraMode !== 'aim';
-      character.update(cPos.x, cPos.z, theta, true);
+      // Character removed
+      if (typeof character !== 'undefined' && character?.group) character.group.visible = false;
     } else {
       cueGroup.visible  = false;
       aimLine.visible   = false;
       deflLine.visible  = false;
       ghostBall.visible = false;
       coneMesh.visible  = false;
-      if (cueBall) {
-        const cPos = to3D(cueBall.x, cueBall.y);
-        character.group.visible = cameraMode !== 'aim';
-        character.update(cPos.x, cPos.z, theta, false);
-      }
+      if (typeof character !== 'undefined' && character?.group) character.group.visible = false;
     }
 
     // ── Camera positions ─────────────────────────────────────────────────────
